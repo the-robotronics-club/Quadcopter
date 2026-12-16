@@ -44,19 +44,16 @@
     year.textContent = String(new Date().getFullYear());
   }
 
-  var revealSelectors = '.section-head, .about-card, .feature-item, .arch-card, .spec-table, .chip, .step, .sponsor-card';
+  var revealSelectors = '.section-head, .panel, .feature-item, .arch-card, .spec-table, .chip, .step, .demo-card, .lab, .flow, .sim, .live-card, .stat-tile, .scope, .compass-card, .net-card, .term-demo';
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  // Siblings follow each other in; the delay is cleared afterwards so it never slows hover effects.
   function staggerWithin(elements) {
-    var seen = 0;
-    var bucket = {};
+    var counts = new Map();
     elements.forEach(function (el) {
-      var parent = el.parentNode;
-      if (!bucket[parent]) {
-        bucket[parent] = seen++;
-      }
-      var delay = Math.min(bucket[parent] * 90, 540);
-      el.style.transitionDelay = delay + 'ms';
+      var n = counts.get(el.parentNode) || 0;
+      counts.set(el.parentNode, n + 1);
+      el.style.transitionDelay = Math.min(n * 90, 540) + 'ms';
     });
   }
 
@@ -72,6 +69,10 @@
           if (entry.isIntersecting) {
             entry.target.classList.add('in-view');
             revealObserver.unobserve(entry.target);
+            setTimeout(function () {
+              entry.target.classList.remove('reveal', 'in-view');
+              entry.target.style.transitionDelay = '';
+            }, 1500);
           }
         });
       }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
@@ -190,12 +191,12 @@
   };
 
   var FALLBACK_REPOS = [
-    { name: 'quadcopter', description: 'Autonomous quadcopter framework (ROS 2 + PX4 + Jetson).', stargazers_count: 0, forks_count: 0, language: 'Python', topics: ['ros2', 'px4'], updated_at: new Date().toISOString(), html_url: 'https://github.com/the-robotronics-club/quadcopter', homepage: '' },
-    { name: 'vio-ekf', description: 'VIO + EKF state estimation bench.', stargazers_count: 0, forks_count: 0, language: 'C++', topics: ['vio'], updated_at: new Date().toISOString(), html_url: '#missions', homepage: '' },
-    { name: 'planner', description: '3D trajectory planning notes.', stargazers_count: 0, forks_count: 0, language: 'Python', topics: ['planning'], updated_at: new Date().toISOString(), html_url: '#missions', homepage: '' },
-    { name: 'yolov8-edge', description: 'Edge perception pipeline.', stargazers_count: 0, forks_count: 0, language: 'Python', topics: ['yolo'], updated_at: new Date().toISOString(), html_url: '#missions', homepage: '' },
-    { name: 'failsafe-rtl', description: 'Fail-safe triggers.', stargazers_count: 0, forks_count: 0, language: 'C', topics: ['px4'], updated_at: new Date().toISOString(), html_url: '#missions', homepage: '' },
-    { name: 'sitl-gazebo', description: 'SITL simulation support.', stargazers_count: 0, forks_count: 0, language: 'CMake', topics: ['gazebo'], updated_at: new Date().toISOString(), html_url: '#missions', homepage: '' }
+    { name: 'quadcopter', description: 'Autonomous quadcopter framework (ROS 2 + PX4 + Jetson).', stargazers_count: 0, forks_count: 0, language: 'Python', topics: ['ros2', 'px4'], updated_at: '', html_url: 'https://github.com/the-robotronics-club/quadcopter', homepage: '' },
+    { name: 'vio-ekf', description: 'VIO + EKF state estimation bench.', stargazers_count: 0, forks_count: 0, language: 'C++', topics: ['vio'], updated_at: '', html_url: '#missions', homepage: '' },
+    { name: 'planner', description: '3D trajectory planning notes.', stargazers_count: 0, forks_count: 0, language: 'Python', topics: ['planning'], updated_at: '', html_url: '#missions', homepage: '' },
+    { name: 'yolov8-edge', description: 'Edge perception pipeline.', stargazers_count: 0, forks_count: 0, language: 'Python', topics: ['yolo'], updated_at: '', html_url: '#missions', homepage: '' },
+    { name: 'failsafe-rtl', description: 'Fail-safe triggers.', stargazers_count: 0, forks_count: 0, language: 'C', topics: ['px4'], updated_at: '', html_url: '#missions', homepage: '' },
+    { name: 'sitl-gazebo', description: 'SITL simulation support.', stargazers_count: 0, forks_count: 0, language: 'CMake', topics: ['gazebo'], updated_at: '', html_url: '#missions', homepage: '' }
   ];
 
   var EXPERIMENTS = [
@@ -218,6 +219,9 @@
   function $(s, r) { return (r || document).querySelector(s); }
   function $all(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
 
+  // fx-*.js listen for these to animate fresh data.
+  function emit(name) { document.dispatchEvent(new CustomEvent('ax:' + name)); }
+
   function toast(msg) {
     var t = $('#toast');
     if (!t) return;
@@ -228,6 +232,7 @@
   }
 
   function timeAgo(iso) {
+    if (!iso) return 'date unknown';
     try {
       var d = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
       if (d < 60) return d + 's ago';
@@ -320,70 +325,480 @@
     }
   };
 
-  /* ---------- Particles ---------- */
-  var Particles = {
-    ptr: { x: 0.5, y: 0.5 },
-    init: function () {
-      var cv = $('#particles');
-      if (!cv || !cv.getContext) return;
-      var ctx = cv.getContext('2d');
-      var hero = $('#home');
-      var W = 0, H = 0, pts = [], mx = -999, my = -999, visible = true;
-      var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      function size() {
-        var r = hero.getBoundingClientRect();
-        W = r.width; H = r.height;
-        cv.width = W * dpr; cv.height = H * dpr;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        var n = Math.max(90, Math.min(300, Math.floor(W * H / 7000)));
-        pts = [];
-        for (var i = 0; i < n; i++) pts.push({ x: Math.random() * W, y: Math.random() * H, vx: (Math.random() - 0.5) * 0.4, vy: (Math.random() - 0.5) * 0.4 });
-      }
-      size();
-      window.addEventListener('resize', size);
-      hero.addEventListener('pointermove', function (e) {
-        var r = cv.getBoundingClientRect();
-        mx = e.clientX - r.left; my = e.clientY - r.top;
-      });
-      if ('IntersectionObserver' in window) {
-        new IntersectionObserver(function (en) { visible = en[0].isIntersecting; }, { threshold: 0 }).observe(hero);
-      }
-      document.addEventListener('visibilitychange', function () { visible = !document.hidden && visible; });
-      var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      var last = 0;
-      function frame(t) {
-        requestAnimationFrame(frame);
-        if (!visible || document.hidden) return;
-        if (reduce || document.body.classList.contains('reduced-motion')) return;
-        if (t - last < 33) return;
-        last = t;
-        ctx.clearRect(0, 0, W, H);
-        var px = Particles.ptr.x * W, py = Particles.ptr.y * H;
-        for (var i = 0; i < pts.length; i++) {
-          var p = pts[i];
-          var dx = p.x - mx, dy = p.y - my, d = Math.sqrt(dx * dx + dy * dy);
-          if (d < 110 && d > 1) { p.vx += dx / d * 0.06; p.vy += dy / d * 0.06; }
-          var sx = p.x - px, sy = p.y - py;
-          p.vx += sx * 0.00002; p.vy += sy * 0.00002;
-          p.vx *= 0.985; p.vy *= 0.985;
-          p.x += p.vx; p.y += p.vy;
-          if (p.x < 0 || p.x > W) p.vx *= -1;
-          if (p.y < 0 || p.y > H) p.vy *= -1;
-          ctx.fillStyle = 'rgba(255,160,46,0.7)';
-          ctx.fillRect(p.x, p.y, 2, 2);
-        }
-        ctx.strokeStyle = 'rgba(255,160,46,0.14)';
-        for (var a = 0; a < pts.length; a++) for (var b = a + 1; b < pts.length; b++) {
-          var ax = pts[a].x - pts[b].x, ay = pts[a].y - pts[b].y;
-          if (ax * ax + ay * ay < 110 * 110) {
-            ctx.beginPath(); ctx.moveTo(pts[a].x, pts[a].y); ctx.lineTo(pts[b].x, pts[b].y); ctx.stroke();
-          }
-        }
-      }
-      requestAnimationFrame(frame);
+  // Where the visitor points or tilts, 0..1. Drives the hero terrain in fx-core.js.
+  var Particles = { ptr: { x: 0.5, y: 0.5 } };
+
+  /* ---------- Animated flowcharts ---------- */
+  // Content mirrors electronics/README.md (system) and src/airmouse_mission (mission).
+  // Node: [x, y, w, h, icon, name, sub]. Link: { p: points, on: steps' nodes it belongs to, label, at, both, warn }.
+  var FLOWS = {
+    system: {
+      w: 1380, h: 580,
+      label: 'System flowchart: cameras feed the Jetson, which localises, maps, detects and plans, then sends setpoints to the Pixhawk, which drives the motors.',
+      groups: [[335, 12, 440, 358, 'Jetson Orin Nano · ROS 2']],
+      nodes: {
+        d435: [40, 88, 215, 80, 'camera', 'RealSense D435i', 'depth + IMU'],
+        imx: [40, 252, 215, 80, 'camera', 'IMX219 camera', 'RGB video'],
+        vio: [355, 88, 185, 80, 'sweep', 'VIO', 'position, no GPS'],
+        map: [570, 88, 185, 80, 'grid', 'Occupancy grid', 'free / blocked'],
+        det: [355, 252, 185, 80, 'detect', 'YOLOv8', 'detect + track'],
+        plan: [570, 252, 185, 80, 'path', 'Planner', 'trajectories'],
+        px4: [870, 160, 210, 100, 'chip', 'Pixhawk 6C', 'PX4 flight control'],
+        bat: [870, 24, 210, 72, 'battery', '4S LiPo', 'PM02 + PDB'],
+        esc: [1150, 170, 190, 80, 'bolt', '4× ESC', 'BLHeli S 20A'],
+        mot: [1150, 320, 190, 80, 'rotor', '4× Motor', '2216 KV920'],
+        gps: [870, 470, 190, 80, 'pin', 'M10 GPS', 'fix + compass'],
+        rc: [1120, 470, 220, 80, 'radio', 'R81 receiver', 'manual override'],
+        gcs: [355, 470, 225, 80, 'laptop', 'Ground station', 'QGC + ROS 2']
+      },
+      links: [
+        { a: 'd435', b: 'vio', p: [[255, 138], [355, 138]], proto: 'usb', label: 'USB 3.0', at: [300, 154] },
+        { a: 'd435', b: 'map', p: [[255, 108], [295, 108], [295, 62], [662, 62], [662, 88]], proto: 'usb', label: 'depth', at: [480, 58] },
+        { a: 'imx', b: 'det', p: [[255, 292], [355, 292]], proto: 'csi', label: 'CSI', at: [300, 284] },
+        { a: 'vio', b: 'map', p: [[540, 128], [570, 128]] },
+        { a: 'map', b: 'plan', p: [[662, 168], [662, 252]], label: 'obstacles', at: [692, 214] },
+        { a: 'det', b: 'plan', p: [[540, 292], [570, 292]] },
+        { a: 'plan', b: 'px4', p: [[755, 292], [815, 292], [815, 210], [870, 210]], both: 1, proto: 'dds', label: 'TELEM2 · uXRCE-DDS', at: [803, 198] },
+        { a: 'bat', b: 'px4', p: [[975, 96], [975, 160]], proto: 'power', label: '5 V', at: [992, 132] },
+        { a: 'bat', b: 'esc', p: [[1080, 60], [1245, 60], [1245, 170]], proto: 'power', label: 'XT30', at: [1270, 115] },
+        { a: 'px4', b: 'esc', p: [[1080, 210], [1150, 210]], proto: 'pwm', label: 'PWM 1–4', at: [1115, 200] },
+        { a: 'esc', b: 'mot', p: [[1245, 250], [1245, 320]] },
+        { a: 'gps', b: 'px4', p: [[965, 470], [965, 260]], proto: 'uart', label: 'GPS port', at: [994, 400] },
+        { a: 'rc', b: 'px4', p: [[1230, 470], [1230, 430], [1040, 430], [1040, 260]], proto: 'uart', label: 'SBUS', at: [1135, 426] },
+        { a: 'px4', b: 'gcs', p: [[905, 260], [905, 415], [530, 415], [530, 470]], proto: 'mav', label: 'SiK 433/915 MHz · MAVLink', at: [715, 411] },
+        { a: 'det', b: 'gcs', p: [[420, 332], [420, 470]], both: 1, proto: 'dds', label: 'WiFi · ROS 2', at: [466, 398] }
+      ],
+      steps: [
+        ['Sensors to propellers', 'How the aircraft works: cameras feed the Jetson, the Jetson decides, and the Pixhawk flies. Follow the packets.', []],
+        ['Signal path', 'One chain from light to lift: camera, odometry, map, planner, Pixhawk, speed controllers, motors. Colours show the protocol on each cable.', ['d435', 'vio', 'map', 'plan', 'px4', 'esc', 'mot']],
+        ['Sense', 'The RealSense D435i streams depth and motion over USB 3.0. A second camera, the IMX219, supplies the video used for detection.', ['d435', 'imx']],
+        ['Localise and map', 'Visual-inertial odometry works out where the drone is without GPS. Depth fills an occupancy grid of free and blocked space.', ['vio', 'map']],
+        ['Detect and plan', 'YOLOv8 finds and tracks targets in the video. The planner turns the map into a trajectory the drone can fly.', ['det', 'plan']],
+        ['Fly', 'Setpoints cross to the Pixhawk 6C over TELEM2. PX4 holds attitude, runs the failsafes and reports its state back.', ['px4', 'plan']],
+        ['Thrust', 'Four PWM outputs drive four speed controllers and motors, all powered by one 4S battery.', ['esc', 'mot', 'bat', 'px4']],
+        ['Stay in touch', 'SiK radio and WiFi link the drone to the ground station. A pilot can take over at any time through the RC receiver.', ['gcs', 'rc', 'gps', 'px4']]
+      ]
+    },
+    mission: {
+      w: 1230, h: 580,
+      label: 'AirMouse mission flowchart: take off, enter the maze, loop through localise, map, choose, fly and detect until every cell is searched, then return, exit and land.',
+      groups: [[280, 14, 650, 400, 'Explore · repeats until done']],
+      nodes: {
+        ready: [30, 40, 180, 76, 'flag', 'Ready', 'one START command'],
+        takeoff: [30, 175, 180, 76, 'rotor', 'Take off', 'from a 2 ft pad'],
+        enter: [30, 310, 180, 76, 'door', 'Enter', 'through the opening'],
+        slam: [305, 78, 180, 80, 'sweep', 'Localise', '360° lidar match'],
+        walls: [515, 78, 180, 80, 'grid', 'Map walls', '480 panels'],
+        pick: [725, 78, 180, 80, 'pin', 'Pick a cell', 'cheapest first'],
+        fly: [725, 262, 180, 80, 'path', 'Fly there', 'mid-corridor'],
+        find: [515, 262, 180, 80, 'detect', 'Find people', 'YOLOv8n-pose'],
+        done: [305, 262, 180, 80, 'check', 'All searched?', '225 cells'],
+        ret: [1020, 40, 180, 76, 'path', 'Return', 'mapped route'],
+        exit: [1020, 175, 180, 76, 'door', 'Exit', 'same opening'],
+        land: [1020, 310, 180, 76, 'flag', 'Land', 'back on the pad'],
+        safe: [500, 474, 230, 80, 'shield', 'Failsafes', 'always watching']
+      },
+      links: [
+        { a: 'ready', b: 'takeoff', p: [[120, 116], [120, 175]] },
+        { a: 'takeoff', b: 'enter', p: [[120, 251], [120, 310]] },
+        { a: 'enter', b: 'slam', p: [[210, 348], [248, 348], [248, 118], [305, 118]] },
+        { a: 'slam', b: 'walls', p: [[485, 118], [515, 118]] },
+        { a: 'walls', b: 'pick', p: [[695, 118], [725, 118]] },
+        { a: 'pick', b: 'fly', p: [[815, 158], [815, 262]] },
+        { a: 'fly', b: 'find', p: [[725, 302], [695, 302]] },
+        { a: 'find', b: 'done', p: [[515, 302], [485, 302]] },
+        { a: 'done', b: 'slam', p: [[395, 262], [395, 158]], label: 'no', at: [408, 214] },
+        { a: 'done', b: 'ret', p: [[395, 342], [395, 386], [962, 386], [962, 66], [1020, 66]], label: 'yes', at: [412, 368] },
+        { a: 'ret', b: 'exit', p: [[1110, 116], [1110, 175]] },
+        { a: 'exit', b: 'land', p: [[1110, 251], [1110, 310]] },
+        { a: 'safe', b: 'ret', p: [[730, 500], [988, 500], [988, 92], [1020, 92]], warn: 1, label: 'battery · link · fence · time', at: [860, 494] },
+        { a: 'safe', b: 'land', p: [[730, 532], [1110, 532], [1110, 386]], warn: 1, label: 'lost position: land now', at: [920, 546] }
+      ],
+      steps: [
+        ['AirMouse: search a maze alone', 'The mission logic behind the maze demo: no GPS, no pilot and no map to start with.', []],
+        ['Launch', 'One START command. The drone takes off from a 2 ft pad and flies in through the marked opening.', ['ready', 'takeoff', 'enter']],
+        ['Localise and map', 'Each lidar scan is matched against the map so far. Evidence builds up until each of 480 possible wall panels is marked wall or open.', ['slam', 'walls']],
+        ['Choose and fly', 'It heads for the cheapest cell that still needs work, keeps to the middle of the corridor, and turns the camera to unsearched cells on the way.', ['pick', 'fly']],
+        ['Find people', 'YOLOv8n-pose spots survivors and the depth camera places them on the map. The loop repeats until all 225 cells are searched.', ['find', 'done']],
+        ['Come home', 'It flies back along the mapped route, out of the same opening and onto the pad. In ten simulated mazes it landed within 3 cm every time.', ['ret', 'exit', 'land']],
+        ['When things go wrong', 'Low battery, a lost link, the boundary fence or the time limit all send it home. If it loses its position, it lands at once.', ['safe', 'ret', 'land']]
+      ]
     }
   };
-  window.Particles = Particles;
+  var FLOW_ICONS = {
+    camera: '<rect x="3" y="7" width="18" height="12" rx="2"/><path d="M8 7l1.5-3h5L16 7"/><circle class="fl-pulse" cx="12" cy="13" r="3.4"/>',
+    sweep: '<circle cx="12" cy="12" r="9"/><circle class="solid" cx="12" cy="12" r="1.8"/><path class="fl-spin" d="M12 12V3"/>',
+    grid: '<path d="M3 3h18v18H3zM9 3v18M15 3v18M3 9h18M3 15h18"/><path class="solid fl-blink" d="M3 3h6v6H3z"/><path class="solid fl-blink b" d="M15 9h6v6h-6z"/><path class="solid fl-blink c" d="M9 15h6v6H9z"/>',
+    detect: '<path class="fl-pulse" d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/><circle cx="12" cy="9" r="2.4"/><path d="M7.5 17.5c0-3 2-4.5 4.5-4.5s4.5 1.5 4.5 4.5"/>',
+    path: '<circle cx="5" cy="19" r="2"/><path d="M7 19h8a4 4 0 0 0 0-8H9a3.5 3.5 0 0 1 0-7h6"/><circle class="solid fl-pulse" cx="18" cy="4" r="2.4"/>',
+    chip: '<rect x="6" y="6" width="12" height="12" rx="1.5"/><path d="M9 6V3M15 6V3M9 21v-3M15 21v-3M6 9H3M6 15H3M21 9h-3M21 15h-3"/><rect class="solid fl-blink" x="10" y="10" width="4" height="4"/>',
+    battery: '<rect x="2.5" y="7" width="17" height="10" rx="2"/><path d="M22 10.500v3"/><path class="solid" d="M5 9.500h3v5H5z"/><path class="solid" d="M9.5 9.500h3v5h-3z"/><path class="solid fl-blink" d="M14 9.500h3v5h-3z"/>',
+    bolt: '<path class="fl-pulse" d="M13 2 4.5 13.500H11L10 22l9-12h-6.500z"/>',
+    rotor: '<circle cx="12" cy="12" r="10"/><path class="solid fl-spin" d="M12 12C9 9 9.5 4 12 2.500c1.5 3 1.5 6 0 9.5 3 3 2.5 8 0 9.5-1.5-3-1.5-6 0-9.500z"/>',
+    pin: '<path d="M12 21.500s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z"/><circle class="solid fl-pulse" cx="12" cy="9.5" r="2.5"/>',
+    radio: '<path d="M12 21V11M7 21h10"/><circle class="solid" cx="12" cy="9" r="2"/><path class="fl-blink" d="M7.5 13a6 6 0 0 1 0-8M16.5 5a6 6 0 0 1 0 8"/><path class="fl-blink b" d="M4.5 15.500a10 10 0 0 1 0-13M19.5 2.500a10 10 0 0 1 0 13"/>',
+    laptop: '<rect x="4" y="4" width="16" height="11" rx="1.5"/><path d="M2 19h20"/><path class="fl-blink" d="M8 11l2.5-3 2.5 2 3-3"/>',
+    flag: '<path d="M5 22V3M5 4h13l-3 4 3 4H5"/>',
+    door: '<path d="M9 3H4v18h5M13 12h8M17.5 8.5 21 12l-3.5 3.5"/>',
+    check: '<path d="M12 2.5 21.5 12 12 21.5 2.5 12z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+    shield: '<path d="M12 2.5 4 6v6c0 5 3.5 8 8 9.5 4.5-1.5 8-4.5 8-9.500V6z"/><path class="fl-blink" d="M12 8v5M12 16v.1"/>'
+  };
+  var FlowChart = {
+    HOLD: 6500, MOVE: 1300, SPEED: 95,
+    init: function () {
+      var root = $('#flow'), stage = $('#flow-stage');
+      if (!root || !stage) return;
+      var mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+      function still() { return mq.matches || document.body.classList.contains('reduced-motion'); }
+      var flow, name, step = 0, packets = [], cam = null, from = null, to = null, moveT = 1, held = 0;
+      var playing = true, visible = false, queued = false, last = 0;
+
+      // Rounded orthogonal path through the points.
+      function route(p) {
+        var d = 'M' + p[0];
+        for (var i = 1; i < p.length - 1; i++) {
+          var a = p[i - 1], b = p[i], c = p[i + 1];
+          var la = Math.hypot(b[0] - a[0], b[1] - a[1]), lc = Math.hypot(c[0] - b[0], c[1] - b[1]);
+          var r = Math.min(10, la / 2, lc / 2);
+          d += 'L' + (b[0] - (b[0] - a[0]) / la * r) + ' ' + (b[1] - (b[1] - a[1]) / la * r) +
+            'Q' + b + ' ' + (b[0] + (c[0] - b[0]) / lc * r) + ' ' + (b[1] + (c[1] - b[1]) / lc * r);
+        }
+        return d + 'L' + p[p.length - 1];
+      }
+
+      function build(next) {
+        name = next;
+        flow = FLOWS[name];
+        var h = '<defs><pattern id="fl-dots" width="30" height="30" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#20262a"/></pattern>' +
+          '<marker id="fl-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="fl-arrow" d="M0 0 8 4 0 8z"/></marker></defs>' +
+          '<rect x="-2000" y="-2000" width="6000" height="6000" fill="url(#fl-dots)"/>';
+        flow.groups.forEach(function (g) {
+          h += '<rect class="fl-group" x="' + g[0] + '" y="' + g[1] + '" width="' + g[2] + '" height="' + g[3] + '" rx="10"/>' +
+            '<text class="fl-group-name" x="' + (g[0] + 18) + '" y="' + (g[1] + 25) + '">' + g[4] + '</text>';
+        });
+        flow.links.forEach(function (l) {
+          h += '<path class="fl-link' + (l.warn ? ' warn' : '') + (l.proto ? ' pr-' + l.proto : '') + '" d="' + route(l.p) + '" marker-end="url(#fl-arrow)"' + (l.both ? ' marker-start="url(#fl-arrow)"' : '') + '/>';
+        });
+        h += '<g id="fl-packets"></g>';
+        Object.keys(flow.nodes).forEach(function (k) {
+          var n = flow.nodes[k], cy = n[3] / 2;
+          h += '<g class="fl-node" data-node="' + k + '" transform="translate(' + n[0] + ' ' + n[1] + ')"><rect class="fl-box" width="' + n[2] + '" height="' + n[3] + '" rx="7"/>' +
+            '<svg class="fl-icon" x="13" y="' + (cy - 14) + '" width="28" height="28" viewBox="0 0 24 24">' + FLOW_ICONS[n[4]] + '</svg>' +
+            '<text class="fl-name" x="52" y="' + (cy - 1) + '">' + n[5] + '</text><text class="fl-sub" x="52" y="' + (cy + 16) + '">' + n[6] + '</text></g>';
+        });
+        flow.links.forEach(function (l, i) {
+          if (l.label) h += '<text class="fl-label" data-link="' + i + '" text-anchor="middle" x="' + l.at[0] + '" y="' + l.at[1] + '">' + l.label + '</text>';
+        });
+        stage.innerHTML = h;
+        stage.setAttribute('aria-label', flow.label);
+
+        packets = [];
+        var layer = $('#fl-packets');
+        $all('.fl-link', stage).forEach(function (path, i) {
+          var len = path.getTotalLength(), count = Math.max(1, Math.round(len / 130));
+          for (var k = 0; k < count; k++) {
+            var c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            c.setAttribute('class', 'fl-packet' + (flow.links[i].proto ? ' pr-' + flow.links[i].proto : ''));
+            c.setAttribute('r', 3);
+            layer.appendChild(c);
+            packets.push({ el: c, path: path, len: len, pos: len * (k + 0.5) / count, dir: flow.links[i].both && k % 2 ? -1 : 1, link: i });
+          }
+        });
+        $all('[data-flow]', root).forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-flow') === name)); });
+        advance(0);
+        cam = null;
+      }
+
+      // Camera box for a set of nodes, widened to the stage's shape.
+      function frameFor(keys) {
+        var x0 = 0, y0 = 0, x1 = flow.w, y1 = flow.h, pad = 14;
+        if (keys.length) {
+          var ns = keys.map(function (k) { return flow.nodes[k]; });
+          x0 = Math.min.apply(null, ns.map(function (n) { return n[0]; }));
+          y0 = Math.min.apply(null, ns.map(function (n) { return n[1]; }));
+          x1 = Math.max.apply(null, ns.map(function (n) { return n[0] + n[2]; }));
+          y1 = Math.max.apply(null, ns.map(function (n) { return n[1] + n[3]; }));
+          pad = 46;
+        }
+        var ratio = (stage.clientWidth || 1160) / (stage.clientHeight || 500);
+        var w = x1 - x0 + pad * 2, h = y1 - y0 + pad * 2;
+        w = Math.max(w, h * ratio, keys.length ? 300 : 0);
+        return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: w, ratio: ratio };
+      }
+      function setCam(c) {
+        cam = c;
+        var h = c.w / c.ratio;
+        stage.setAttribute('viewBox', [c.x - c.w / 2, c.y - h / 2, c.w, h].join(' '));
+        $('#flow-zoom').textContent = (frameFor([]).w / c.w).toFixed(1) + '×';
+      }
+
+      function focus(keys) {
+        stage.classList.toggle('focused', keys.length > 0);
+        $all('.fl-node', stage).forEach(function (n) { n.classList.toggle('on', keys.indexOf(n.getAttribute('data-node')) >= 0); });
+        var lit = flow.links.map(function (l) {
+          return keys.length === 1 ? keys[0] === l.a || keys[0] === l.b : keys.indexOf(l.a) >= 0 && keys.indexOf(l.b) >= 0;
+        });
+        // Also light what feeds the stage's lead block and what its first three blocks send on.
+        if (keys.length > 1) flow.links.forEach(function (l, i) {
+          var out = keys.indexOf(l.a);
+          if (keys.length < 6 && (l.b === keys[0] || (out >= 0 && out < 3))) lit[i] = true;
+        });
+        $all('.fl-link', stage).forEach(function (p, i) { p.classList.toggle('on', lit[i]); });
+        $all('.fl-label', stage).forEach(function (t) { t.classList.toggle('on', lit[+t.getAttribute('data-link')]); });
+        packets.forEach(function (p) { p.el.classList.toggle('on', lit[p.link]); });
+        from = cam; to = frameFor(keys); moveT = 0; held = 0;
+        if (!from || still()) { moveT = 1; setCam(to); }
+        wake();
+      }
+      function caption(tag, title, text) {
+        $('#flow-step').textContent = tag;
+        $('#flow-title').textContent = title;
+        $('#flow-text').textContent = text;
+      }
+      function go(i) {
+        step = i;
+        var s = flow.steps[i];
+        caption(i ? 'Step ' + i + ' of ' + (flow.steps.length - 1) : 'Overview', s[0], s[1]);
+        focus(s[2]);
+      }
+      // Past either end, carry on into the other chart.
+      function move(d) {
+        var i = step + d;
+        if (i >= 0 && i < flow.steps.length) return go(i);
+        build(name === 'system' ? 'mission' : 'system');
+        go(d > 0 ? 0 : flow.steps.length - 1);
+      }
+      function setPlaying(on) {
+        playing = on;
+        held = 0;
+        $('#flow-play').textContent = on ? '❚❚' : '▶';
+        $('#flow-play').setAttribute('aria-label', on ? 'Pause tour' : 'Play tour');
+        $('#flow-bar').style.transform = 'scaleX(0)';
+        wake();
+      }
+
+      function frame(t) {
+        queued = false;
+        if (still()) { last = 0; stage.classList.remove('live'); return; }
+        stage.classList.add('live');
+        var dt = last ? Math.min(t - last, 60) : 0;
+        last = t;
+        if (moveT < 1) {
+          moveT = Math.min(1, moveT + dt / FlowChart.MOVE);
+          var e = moveT < 0.5 ? 4 * moveT * moveT * moveT : 1 - Math.pow(-2 * moveT + 2, 3) / 2;
+          setCam({ x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e, w: from.w * Math.pow(to.w / from.w, e), ratio: to.ratio });
+        } else if (playing) {
+          held += dt;
+          $('#flow-bar').style.transform = 'scaleX(' + Math.min(1, held / FlowChart.HOLD) + ')';
+          if (held >= FlowChart.HOLD) move(1);
+        }
+        advance(dt);
+        wake();
+      }
+      function advance(dt) {
+        packets.forEach(function (p) {
+          p.pos = (p.pos + dt / 1000 * FlowChart.SPEED) % p.len;
+          var q = p.path.getPointAtLength(p.dir > 0 ? p.pos : p.len - p.pos);
+          p.el.setAttribute('cx', q.x);
+          p.el.setAttribute('cy', q.y);
+        });
+      }
+      function wake() {
+        if (queued || !visible || document.hidden) return;
+        queued = true;
+        requestAnimationFrame(frame);
+      }
+      function resume() { last = 0; wake(); }
+
+      $('#flow-prev').addEventListener('click', function () { setPlaying(false); move(-1); });
+      $('#flow-next').addEventListener('click', function () { setPlaying(false); move(1); });
+      $('#flow-play').addEventListener('click', function () { setPlaying(!playing); });
+      $all('[data-flow]', root).forEach(function (b) {
+        b.addEventListener('click', function () { build(b.getAttribute('data-flow')); go(0); });
+      });
+      stage.addEventListener('click', function (e) {
+        var n = e.target.closest('.fl-node');
+        setPlaying(false);
+        if (!n || (n.classList.contains('on') && $all('.fl-node.on', stage).length === 1)) return go(0);
+        var k = n.getAttribute('data-node'), node = flow.nodes[k];
+        // Reuse the caption of the step that introduces this block.
+        for (var i = 1; i < flow.steps.length; i++) if (flow.steps[i][2].indexOf(k) >= 0) break;
+        step = i;
+        caption(flow.steps[i][0], node[5], flow.steps[i][1]);
+        focus([k]);
+      });
+
+      root.hidden = false;
+      build('system');
+      go(0);
+      if (still()) setPlaying(false);
+      new ResizeObserver(function () {
+        var on = $all('.fl-node.on', stage).map(function (n) { return n.getAttribute('data-node'); });
+        moveT = 1;
+        setCam(frameFor(on));
+      }).observe(stage);
+      document.addEventListener('visibilitychange', resume);
+      new MutationObserver(resume).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+      new IntersectionObserver(function (en) { visible = en[0].isIntersecting; resume(); }, { threshold: 0.25 }).observe(root);
+    }
+  };
+
+  /* ---------- Demo videos ---------- */
+  // Cards are plain YouTube links; nothing is requested from YouTube until one is played.
+  var Demos = {
+    init: function () {
+      var box = $('#demo-player'), frame = $('#demo-frame'), last = null;
+      if (!box) return;
+      function close() {
+        box.hidden = true;
+        frame.innerHTML = '';
+        document.body.style.overflow = '';
+        if (last) last.focus();
+      }
+      $all('[data-video]').forEach(function (card) {
+        card.addEventListener('click', function (e) {
+          if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+          e.preventDefault();
+          last = card;
+          var title = card.querySelector('h3').textContent;
+          var f = document.createElement('iframe');
+          f.src = 'https://www.youtube-nocookie.com/embed/' + card.getAttribute('data-video') + '?autoplay=1&rel=0';
+          f.title = title;
+          f.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
+          f.allowFullscreen = true;
+          f.referrerPolicy = 'strict-origin-when-cross-origin';
+          frame.appendChild(f);
+          $('#demo-title').textContent = title;
+          $('#demo-link').href = card.href;
+          box.hidden = false;
+          document.body.style.overflow = 'hidden';
+          $('#demo-close').focus();
+        });
+      });
+      $('#demo-close').addEventListener('click', close);
+      box.addEventListener('click', function (e) { if (e.target === box) close(); });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !box.hidden) close(); });
+    }
+  };
+
+  /* ---------- Hero drone (PX4 x500 model, WebGL) ---------- */
+  var Drone3D = {
+    // Spin direction per rotor, from PX4's x500 model.sdf (0,1 = ccw; 2,3 = cw).
+    SPIN: { rotor_0: 1, rotor_1: 1, rotor_2: -1, rotor_3: -1 },
+    START_YAW: -0.95,
+    init: function () {
+      var box = $('#drone');
+      if (!box) return;
+      // Without WebGL or the model, the poster image simply stays in place.
+      Drone3D.load('x500.glb').then(function (r) { Drone3D.start(r.T, box, r.scene.clone(true)); })
+        .catch(function (e) { console.warn('3D drone unavailable, showing still image:', e); });
+    },
+    // Resolves to { T: three.js, scene }. Each file is fetched once and shared between viewers.
+    load: function (file) {
+      var url = function (f) { return new URL('assets/drone/' + f, document.baseURI).href; };
+      var cache = Drone3D.cache || (Drone3D.cache = {});
+      return cache[file] || (cache[file] = import(url('three.bundle.min.js')).then(function (T) {
+        return new T.GLTFLoader().setMeshoptDecoder(T.MeshoptDecoder).loadAsync(url(file))
+          .then(function (gltf) { return { T: T, scene: gltf.scene }; });
+      }));
+    },
+    start: function (T, box, model) {
+      var renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.toneMapping = T.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 0.85;
+      var cv = renderer.domElement;
+      cv.className = 'drone-canvas';
+
+      var scene = new T.Scene();
+      var pmrem = new T.PMREMGenerator(renderer);
+      scene.environment = pmrem.fromScene(new T.RoomEnvironment(), 0.04).texture;
+      pmrem.dispose();
+      function light(color, power, x, y, z) {
+        var l = new T.DirectionalLight(color, power);
+        l.position.set(x, y, z);
+        scene.add(l);
+      }
+      light(0xffffff, 2.2, 1, 3, 2);
+      light(0xffa02e, 5, -2.5, 0.8, -2);
+      light(0xff6b1a, 3, 2.5, -0.4, -2);
+
+      var rig = new T.Group();
+      model.position.sub(new T.Box3().setFromObject(model).getCenter(new T.Vector3()));
+      rig.add(model);
+      scene.add(rig);
+      var rotors = Object.keys(Drone3D.SPIN).map(function (name) {
+        return { node: model.getObjectByName(name), dir: Drone3D.SPIN[name] };
+      }).filter(function (r) { return r.node; });
+
+      var camera = new T.PerspectiveCamera(26, 1, 0.1, 10);
+      camera.position.set(0, 0.95, 1.5);
+      camera.lookAt(0, 0, 0);
+
+      var yaw = Drone3D.START_YAW, pitch = 0, spin = 0, time = 0, dragging = false, px = 0, py = 0;
+      var visible = true, queued = false, last = 0;
+      var motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+      function still() { return motionQuery.matches || document.body.classList.contains('reduced-motion'); }
+
+      function draw() {
+        rig.rotation.set(pitch + Math.sin(time * 0.9) * 0.03, yaw, Math.sin(time * 0.7) * 0.03);
+        rig.position.y = Math.sin(time * 1.3) * 0.012;
+        rotors.forEach(function (r) { r.node.rotation.z = r.dir * spin; });
+        renderer.render(scene, camera);
+      }
+      // Runs only while the hero is on screen; under reduced motion it draws on demand.
+      function frame(t) {
+        queued = false;
+        var dt = last ? Math.min((t - last) / 1000, 0.05) : 0;
+        last = t;
+        if (!still()) {
+          time += dt;
+          spin += dt * 16;
+          if (!dragging) { yaw += dt * 0.25; pitch *= Math.exp(-dt * 1.5); }
+        }
+        draw();
+        if (!still()) wake();
+      }
+      function wake() {
+        if (queued || !visible || document.hidden) return;
+        queued = true;
+        requestAnimationFrame(frame);
+      }
+      function resume() { last = 0; wake(); }
+
+      function size() {
+        var w = cv.clientWidth;
+        if (w) { renderer.setSize(w, w, false); draw(); }
+      }
+
+      cv.addEventListener('pointerdown', function (e) {
+        dragging = true; px = e.clientX; py = e.clientY;
+        cv.setPointerCapture(e.pointerId);
+      });
+      cv.addEventListener('pointermove', function (e) {
+        if (!dragging) return;
+        yaw += (e.clientX - px) * 0.01;
+        pitch = Math.max(-0.5, Math.min(0.7, pitch + (e.clientY - py) * 0.006));
+        px = e.clientX; py = e.clientY;
+        wake();
+      });
+      ['pointerup', 'pointercancel'].forEach(function (n) {
+        cv.addEventListener(n, function () { dragging = false; });
+      });
+
+      var poster = box.querySelector('.drone-poster');
+      box.appendChild(cv);
+      size();
+      if (poster) poster.remove();
+      window.addEventListener('resize', size);
+      document.addEventListener('visibilitychange', resume);
+      new MutationObserver(resume).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver(function (en) { visible = en[0].isIntersecting; resume(); }).observe(box);
+      }
+      wake();
+    }
+  };
 
   /* ---------- Environment telemetry (real) ---------- */
   var EnvTelemetry = {
@@ -446,9 +861,15 @@
           EnvTelemetry.live = true;
           window.addEventListener('deviceorientation', function (e) {
             if (e.gamma == null) return;
+            EnvTelemetry.heading = e.webkitCompassHeading != null ? e.webkitCompassHeading : e.alpha == null ? null : 360 - e.alpha;
+            EnvTelemetry.tilt = [e.beta || 0, e.gamma || 0];
             Particles.ptr.x = Math.min(1, Math.max(0, (e.gamma + 45) / 90));
             Particles.ptr.y = Math.min(1, Math.max(0, (e.beta + 45) / 90));
             log('gyro ' + Math.round(e.alpha || 0) + '/' + Math.round(e.beta || 0) + '/' + Math.round(e.gamma || 0));
+          });
+          window.addEventListener('devicemotion', function (e) {
+            var a = e.accelerationIncludingGravity;
+            if (a && a.x != null) EnvTelemetry.accel = [a.x, a.y, a.z];
           });
           paint();
           toast('Motion sensors LIVE — tilt steers particles');
@@ -555,13 +976,14 @@
         Missions.setRepos(cached.data.repos);
         return Promise.resolve();
       }
+      emit('sync');
       return Promise.all([
         fetchJSON('https://api.github.com/orgs/' + AEROXMD_CONFIG.org),
         fetchJSON('https://api.github.com/orgs/' + AEROXMD_CONFIG.org + '/repos?per_page=100&sort=updated'),
         fetchJSON('https://api.github.com/repos/' + AEROXMD_CONFIG.org + '/' + AEROXMD_CONFIG.primaryRepo + '/commits?per_page=5')
       ]).then(function (res) {
         var org = res[0], repos = res[1], commits = res[2];
-        var featured = repos.filter(function (r) { return AEROXMD_CONFIG.featuredRepositories.indexOf(r.name) !== -1; }).slice(0, 6);
+        var featured = repos.filter(function (r) { return AEROXMD_CONFIG.featuredRepositories.indexOf(r.name.toLowerCase()) !== -1; }).slice(0, 6);
         var need = featured.length ? featured : repos.slice(0, 6);
         return Promise.all(need.map(function (r) {
           return fetchJSON('https://api.github.com/repos/' + AEROXMD_CONFIG.org + '/' + r.name + '/topics', 'application/vnd.github.mercy-preview+json')
@@ -598,12 +1020,14 @@
       var cutoff = Date.now() - 90 * 86400 * 1000;
       var active = repos.filter(function (r) { return new Date(r.updated_at || r.pushed_at || 0).getTime() > cutoff; }).length;
       function set(id, v) { var e = $(id); if (e) e.textContent = String(v); }
-      set('#gh-repos', this.data.org ? this.data.org.public_repos : repos.length);
-      set('#gh-stars', stars);
-      set('#gh-forks', forks);
-      set('#gh-active', active);
+      // Without a reply from GitHub there is nothing true to show here.
+      var real = !!this.data.org;
+      set('#gh-repos', real ? this.data.org.public_repos : '–');
+      set('#gh-stars', real ? stars : '–');
+      set('#gh-forks', real ? forks : '–');
+      set('#gh-active', real ? active : '–');
       var langs = {};
-      repos.forEach(function (r) { if (r.language) langs[r.language] = (langs[r.language] || 0) + 1; });
+      if (real) repos.forEach(function (r) { if (r.language) langs[r.language] = (langs[r.language] || 0) + 1; });
       var top = Object.keys(langs).sort(function (a, b) { return langs[b] - langs[a]; }).slice(0, 6);
       var lb = $('#lang-bars');
       if (lb) {
@@ -629,7 +1053,8 @@
       }
       var rl = $('#gh-recent');
       if (rl) {
-        rl.innerHTML = '';
+        rl.innerHTML = real ? '' : '<li class="muted">GitHub is unavailable right now.</li>';
+        if (real)
         repos.slice().sort(function (a, b) { return new Date(b.updated_at) - new Date(a.updated_at); }).slice(0, 5).forEach(function (r) {
           var li = document.createElement('li');
           var a = document.createElement('a');
@@ -641,6 +1066,7 @@
       }
       var cn = $('#gh-cache-note');
       if (cn) cn.textContent = 'Synced ' + new Date(this.data.at).toLocaleTimeString() + ' · unauthenticated (60 req/hr shared)';
+      emit('github');
     }
   };
 
@@ -651,7 +1077,7 @@
       var key = String(repo.name || '').toLowerCase();
       if (CURATED[key]) {
         var c = CURATED[key];
-        return { repo: repo, num: c.mission, title: c.title, domain: c.domain, status: c.status, blurb: c.blurb, tech: c.tech, objective: c.objective, arch: c.arch, results: c.results, featured: AEROXMD_CONFIG.featuredRepositories.indexOf(repo.name) !== -1 };
+        return { repo: repo, num: c.mission, title: c.title, domain: c.domain, status: c.status, blurb: c.blurb, tech: c.tech, objective: c.objective, arch: c.arch, results: c.results, featured: AEROXMD_CONFIG.featuredRepositories.indexOf(repo.name.toLowerCase()) !== -1 };
       }
       var topics = (repo.topics || []).join(' ').toLowerCase();
       var hay = (repo.name + ' ' + (repo.description || '') + ' ' + topics).toLowerCase();
@@ -659,12 +1085,12 @@
       Object.keys(AEROXMD_CONFIG.topicsToDomain).forEach(function (t) {
         if (hay.indexOf(t) !== -1) domain = AEROXMD_CONFIG.topicsToDomain[t];
       });
-      return { repo: repo, num: 'AXM-' + String(100 + (repo.name || '?').length * 7 % 800), title: repo.name, domain: domain, status: 'TRACKED', blurb: repo.description || 'Tracked upstream repository.', tech: topics || (repo.language || '').toLowerCase(), objective: 'Track upstream development for the AEROXMD stack.', arch: 'Upstream module; interface via documented topics/services.', results: 'Updated ' + timeAgo(repo.updated_at) + '.', featured: AEROXMD_CONFIG.featuredRepositories.indexOf(repo.name) !== -1 };
+      return { repo: repo, num: 'AXM-' + String(100 + (repo.name || '?').length * 7 % 800), title: repo.name, domain: domain, status: 'TRACKED', blurb: repo.description || 'Tracked upstream repository.', tech: topics || (repo.language || '').toLowerCase(), objective: 'Track upstream development for the AEROXMD stack.', arch: 'Upstream module; interface via documented topics/services.', results: 'Updated ' + timeAgo(repo.updated_at) + '.', featured: AEROXMD_CONFIG.featuredRepositories.indexOf(repo.name.toLowerCase()) !== -1 };
     },
     setRepos: function (repos) {
       var feat = AEROXMD_CONFIG.featuredRepositories;
       this.repos = (repos || []).slice().sort(function (a, b) {
-        var fa = feat.indexOf(a.name) !== -1, fb = feat.indexOf(b.name) !== -1;
+        var fa = feat.indexOf(a.name.toLowerCase()) !== -1, fb = feat.indexOf(b.name.toLowerCase()) !== -1;
         if (fa !== fb) return fa ? -1 : 1;
         return new Date(b.updated_at) - new Date(a.updated_at);
       });
@@ -683,21 +1109,23 @@
       var list = this.filtered();
       grid.innerHTML = '';
       list.slice(0, this.shown).forEach(function (m) {
-        var b = document.createElement('button');
-        b.className = 'mission-card';
+        var b = document.createElement('div');
+        b.className = 'mission-card' + (m.featured ? ' featured' : '');
         b.setAttribute('data-tech', m.tech);
         b.setAttribute('data-domain', m.domain);
-        b.innerHTML = '';
-        var top = document.createElement('div'); top.className = 'mission-top';
+        var inner = document.createElement('div'); inner.className = 'mc-inner';
+        var front = document.createElement('button'); front.type = 'button'; front.className = 'mc-face mc-front';
+        var top = document.createElement('span'); top.className = 'mission-top';
         var n = document.createElement('span'); n.textContent = m.num + ' · ' + m.domain.toUpperCase();
         var f = document.createElement('span'); f.textContent = m.featured ? '◆ FEATURED' : m.status;
         top.appendChild(n); top.appendChild(f);
         var h = document.createElement('h3'); h.textContent = m.title;
         var p = document.createElement('p'); p.textContent = m.blurb;
-        var meta = document.createElement('div'); meta.className = 'mission-meta';
-        meta.textContent = '★' + (m.repo.stargazers_count || 0) + '  ⑂' + (m.repo.forks_count || 0) + '  ' + (m.repo.language || '') + '  ·  ' + timeAgo(m.repo.updated_at);
-        b.appendChild(top); b.appendChild(h); b.appendChild(p); b.appendChild(meta);
-        b.addEventListener('click', function () { Missions.open(m); });
+        var meta = document.createElement('span'); meta.className = 'mission-meta';
+        meta.textContent = m.repo.updated_at ? '★' + (m.repo.stargazers_count || 0) + '  ⑂' + (m.repo.forks_count || 0) + '  ' + (m.repo.language || '') + '  ·  ' + timeAgo(m.repo.updated_at) : 'GitHub unavailable';
+        front.appendChild(top); front.appendChild(h); front.appendChild(p); front.appendChild(meta);
+        inner.appendChild(front); b.appendChild(inner);
+        front.addEventListener('click', function () { if (Missions.flip) Missions.flip(b, m); else Missions.open(m); });
         grid.appendChild(b);
       });
       var more = $('#mission-more');
@@ -706,6 +1134,7 @@
         more.style.display = rest > 0 ? '' : 'none';
         more.textContent = rest > 0 ? 'Show more — ' + rest + ' more ▸' : 'Show more ▸';
       }
+      emit('missions');
     },
     open: function (m) {
       var modal = $('#mission-modal');
@@ -731,14 +1160,12 @@
       document.body.style.overflow = '';
       if (Missions._last && Missions._last.focus) Missions._last.focus();
     },
-    highlightByTech: function (tech) {
+    mark: function (tech) {
       $all('.mission-card').forEach(function (card) {
-        var has = (card.getAttribute('data-tech') || '').indexOf(tech) !== -1;
-        card.classList.toggle('flash', has);
-        card.classList.toggle('dim', !has);
+        var has = tech && (card.getAttribute('data-tech') || '').indexOf(tech) !== -1;
+        card.classList.toggle('flash', !!has);
+        card.classList.toggle('dim', !!tech && !has);
       });
-      var sec = $('#missions');
-      if (sec) sec.scrollIntoView({ behavior: 'smooth' });
     },
     init: function () {
       var self = this;
@@ -808,6 +1235,7 @@
         b.addEventListener('click', function () { Gallery.open(i); });
         wall.appendChild(b);
       });
+      emit('gallery');
     },
     open: function (i) {
       var v = $('#viewer');
@@ -869,19 +1297,20 @@
         var t = document.createElement('b'); t.textContent = s.name;
         var c = document.createElement('span'); c.textContent = s.cat + ' · ' + s.tech;
         b.appendChild(t); b.appendChild(c);
+        b.setAttribute('data-skill', s.tech);
         function pick() {
           var on = b.getAttribute('aria-pressed') === 'true';
-          $all('.skill-node').forEach(function (x) { x.setAttribute('aria-pressed', 'false'); });
-          b.setAttribute('aria-pressed', String(!on));
-          if (!on) Missions.highlightByTech(s.tech);
-          else $all('.mission-card').forEach(function (x) { x.classList.remove('dim', 'flash'); });
+          SkillGraph.select(on ? null : s.tech);
         }
         b.addEventListener('click', pick);
-        b.addEventListener('keydown', function (e) {
-          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); }
-        });
         g.appendChild(b);
       });
+    },
+    select: function (tech) {
+      $all('.skill-node').forEach(function (x) { x.setAttribute('aria-pressed', String(x.getAttribute('data-skill') === tech)); });
+      Missions.mark(tech);
+      SkillGraph.current = tech;
+      emit('skill');
     }
   };
 
@@ -943,7 +1372,7 @@
         case 'github': if (arg === 'resync' || arg === 'resync'.slice(0, arg.length)) { GitHub.refresh(true).then(function () { print('GitHub resynced'); }); } else print($('#gh-sync-state') ? $('#gh-sync-state').textContent : 'n/a'); break;
         case 'env': print('viewport=' + window.innerWidth + 'x' + window.innerHeight + ' dpr=' + (window.devicePixelRatio || 1) + ' threads=' + (navigator.hardwareConcurrency || 'n/a')); break;
         case 'telemetry': print('strip=simulation; env panel=real device data'); break;
-        case 'ls': print('missions gallery live telemetry stack get-started sponsors contact'); break;
+        case 'ls': print('missions demos gallery live telemetry stack get-started sponsors contact'); break;
         case 'open': { var t = document.getElementById(arg); if (t) { t.scrollIntoView({ behavior: 'smooth' }); print('Opening #' + arg); } else print('Unknown section: ' + arg); break; }
         case 'motion': { var b = $('#motion-btn'); if (b) b.click(); print('Motion requested'); break; }
         case 'boot': Boot.replay(); print('Boot replaying'); break;
@@ -994,10 +1423,12 @@
   }
 
   Missions.init();
+  FlowChart.init();
+  Demos.init();
   Gallery.init();
   Terminal.init();
   Telemetry.init();
-  Particles.init();
+  Drone3D.init();
   EnvTelemetry.init();
   SectionFX.init();
   SkillGraph.init();
@@ -1006,4 +1437,12 @@
   Boot.run();
   GitHub.refresh(false);
   Gallery.sync();
+
+  // Shared with the fx-*.js files.
+  window.AX = {
+    $: $, $all: $all, toast: toast, timeAgo: timeAgo, storeGet: storeGet, storeSet: storeSet, fetchJSON: fetchJSON,
+    config: AEROXMD_CONFIG, CURATED: CURATED, SKILL_TREE: SKILL_TREE,
+    Particles: Particles, Drone3D: Drone3D, GitHub: GitHub, Missions: Missions, Gallery: Gallery,
+    SkillGraph: SkillGraph, EnvTelemetry: EnvTelemetry
+  };
 })();

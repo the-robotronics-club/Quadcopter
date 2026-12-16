@@ -5,11 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="AEROXMD - Autonomous Quadcopter Framework. An open-source full-stack autonomous aerial navigation framework by the Robotronics Club at IIT Mandi.">
   <title>AEROXMD &middot; Autonomous Quadcopter Framework | Robotronics Club, IIT Mandi</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='8' fill='%23ffa02e'/%3E%3Crect x='46' y='50' width='8' height='22' rx='3' fill='%23ff6b1a'/%3E%3Ccircle cx='50' cy='78' r='6' fill='none' stroke='%23ffb648' stroke-width='3'/%3E%3Crect x='36' y='34' width='28' height='10' rx='4' fill='%230a0b0c' stroke='%23ffa02e' stroke-width='3'/%3E%3Crect x='36' y='20' width='10' height='8' rx='2' fill='none' stroke='%23e9eef8' stroke-width='3'/%3E%3Crect x='54' y='20' width='10' height='8' rx='2' fill='none' stroke='%23e9eef8' stroke-width='3'/%3E%3Crect x='36' y='44' width='10' height='8' rx='2' fill='none' stroke='%23e9eef8' stroke-width='3'/%3E%3Crect x='54' y='44' width='10' height='8' rx='2' fill='none' stroke='%23e9eef8' stroke-width='3'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='10' fill='%2314171a'/%3E%3Cg fill='%23ffa02e'%3E%3Ccircle cx='11.5' cy='11.5' r='6'/%3E%3Ccircle cx='36.5' cy='11.5' r='6'/%3E%3Ccircle cx='11.5' cy='36.5' r='6'/%3E%3Ccircle cx='36.5' cy='36.5' r='6'/%3E%3C/g%3E%3Cpath d='M11.5 11.5 36.5 36.5M36.5 11.5 11.5 36.5' stroke='%23ffa02e' stroke-width='5'/%3E%3Cpath d='M24 5.5 35 31.5 24 27 13 31.5Z' fill='%23eef2f0'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@500;600;700&family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/fx.css">
 </head>
 <body>
   <div class="topstrip" id="topstrip" role="status" aria-label="Live telemetry strip (simulated)">
@@ -19,6 +20,7 @@
     <span>NET <b id="ts-net">--</b></span>
     <span>ROS <b id="ts-ros">HUMBLE</b></span>
     <span>GH <b id="ts-gh">○</b></span>
+    <button type="button" id="sound-btn" aria-pressed="false">SOUND <b>OFF</b></button>
     <span class="topstrip-clock" id="ts-clock">--:--:--</span>
   </div>
   <div class="progress" id="progress" aria-hidden="true"></div>
@@ -26,8 +28,8 @@
   <header class="site-header" id="site-header">
     <nav class="nav container">
       <a href="#home" class="brand" aria-label="AEROXMD home">
-        <svg class="brand-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/><path d="M12 12v6.5"/><circle cx="12" cy="19.5" r="1.6"/><rect x="8" y="7.5" width="8" height="2.6" rx="1.2"/><rect x="8.6" y="3.6" width="2.8" height="1.9" rx="0.9" fill="currentColor" stroke="none"/><rect x="12.6" y="3.6" width="2.8" height="1.9" rx="0.9" fill="currentColor" stroke="none"/><rect x="8.6" y="11.5" width="2.8" height="1.9" rx="0.9" fill="currentColor" stroke="none"/><rect x="12.6" y="11.5" width="2.8" height="1.9" rx="0.9" fill="currentColor" stroke="none"/></svg>
-        <span class="brand-text">AEROXMD</span>
+        <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="4.4"><circle cx="9.5" cy="9.5" r="5.8"/><circle cx="38.5" cy="9.5" r="5.8"/><circle cx="9.5" cy="38.5" r="5.8"/><circle cx="38.5" cy="38.5" r="5.8"/><path d="M13.6 13.6 34.4 34.4M34.4 13.6 13.6 34.4" stroke-width="4.8"/></g><path class="brand-arrow" d="M24 4 34.5 31 24 26.4 13.5 31Z"/></svg>
+        <span class="brand-text">AERO<span class="accent">X</span>MD</span>
       </a>
       <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation" aria-expanded="false">
         <span></span><span></span><span></span>
@@ -38,8 +40,9 @@
         <li><a href="#architecture"><span class="nav-num">03</span>Architecture</a></li>
         <li><a href="#specs"><span class="nav-num">04</span>Specs</a></li>
         <li><a href="#missions"><span class="nav-num">05</span>Missions</a></li>
-        <li><a href="#gallery"><span class="nav-num">06</span>Gallery</a></li>
-        <li><a href="#live"><span class="nav-num">07</span>Live Ops</a></li>
+        <li><a href="#demos"><span class="nav-num">06</span>Demos</a></li>
+        <li><a href="#gallery"><span class="nav-num">07</span>Gallery</a></li>
+        <li><a href="#live"><span class="nav-num">08</span>Live Ops</a></li>
         <li><a href="#sponsors">Sponsors</a></li>
         <li><a href="https://github.com/the-robotronics-club/quadcopter" class="btn btn-sm btn-primary" target="_blank" rel="noopener">
           <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
@@ -77,62 +80,21 @@
           </ul>
         </div>
         <div class="hero-visual" aria-hidden="true">
-          <svg class="drone" viewBox="0 0 520 520" role="presentation">
-            <defs>
-              <radialGradient id="droneGlow" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stop-color="#ffa02e" stop-opacity="0.28"/>
-                <stop offset="100%" stop-color="#ffa02e" stop-opacity="0"/>
-              </radialGradient>
-            </defs>
-            <circle cx="260" cy="260" r="250" fill="url(#droneGlow)"/>
-            <circle class="ring" cx="260" cy="260" r="188"/>
-            <circle class="ring" cx="260" cy="260" r="132"/>
-            <circle class="ring" cx="260" cy="260" r="76"/>
-            <g class="drone-arms">
-              <line x1="260" y1="260" x2="120" y2="120"/>
-              <line x1="260" y1="260" x2="400" y2="120"/>
-              <line x1="260" y1="260" x2="120" y2="400"/>
-              <line x1="260" y1="260" x2="400" y2="400"/>
-            </g>
-            <g class="rotor" transform="translate(120 120)">
-              <circle class="rotor-ring" r="52"/>
-              <g class="blades">
-                <ellipse rx="46" ry="7"/>
-                <ellipse rx="7" ry="46"/>
-              </g>
-            </g>
-            <g class="rotor" transform="translate(400 120)">
-              <circle class="rotor-ring" r="52"/>
-              <g class="blades">
-                <ellipse rx="46" ry="7"/>
-                <ellipse rx="7" ry="46"/>
-              </g>
-            </g>
-            <g class="rotor" transform="translate(120 400)">
-              <circle class="rotor-ring" r="52"/>
-              <g class="blades">
-                <ellipse rx="46" ry="7"/>
-                <ellipse rx="7" ry="46"/>
-              </g>
-            </g>
-            <g class="rotor" transform="translate(400 400)">
-              <circle class="rotor-ring" r="52"/>
-              <g class="blades">
-                <ellipse rx="46" ry="7"/>
-                <ellipse rx="7" ry="46"/>
-              </g>
-            </g>
-            <g class="drone-body" transform="translate(260 260)">
-              <rect x="-30" y="-26" width="60" height="52" rx="14"/>
-              <rect x="-20" y="-10" width="40" height="20" rx="6" fill="#ffa02e"/>
-              <circle class="lens" cx="0" cy="0" r="6"/>
-              <rect class="body-led" x="-12" y="-20" width="24" height="4" rx="2"/>
-              <line class="antenna" x1="0" y1="-26" x2="0" y2="-44"/>
-              <circle class="antenna-tip" cx="0" cy="-46" r="3"/>
-              <rect class="payload" x="-12" y="30" width="24" height="16" rx="4"/>
-              <circle class="payload-lens" cx="0" cy="38" r="4"/>
-            </g>
-          </svg>
+          <div class="drone" id="drone">
+            <svg class="drone-rings" viewBox="0 0 520 520" role="presentation">
+              <defs>
+                <radialGradient id="droneGlow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#ffa02e" stop-opacity="0.28"/>
+                  <stop offset="100%" stop-color="#ffa02e" stop-opacity="0"/>
+                </radialGradient>
+              </defs>
+              <circle cx="260" cy="260" r="250" fill="url(#droneGlow)"/>
+              <circle class="ring" cx="260" cy="260" r="188"/>
+              <circle class="ring" cx="260" cy="260" r="132"/>
+              <circle class="ring" cx="260" cy="260" r="76"/>
+            </svg>
+            <img class="drone-poster" src="assets/drone/x500-poster.webp" width="920" height="920" alt="" draggable="false">
+          </div>
           <div class="float-card fc-a">VIO + EKF2 &middot; Onboard</div>
           <div class="float-card fc-b">YOLOv8 &middot; Edge GPU</div>
         </div>
@@ -155,35 +117,35 @@
             challenging terrain.
           </p>
         </div>
-        <div class="about-grid">
-          <div class="about-card">
-            <span class="about-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><path d="M7 18.5 16.5 6.5"/><path d="M6.5 16.5h3v3"/><path d="M14.5 4.5h3v3"/></svg>
-            </span>
-            <h3>Autonomous Navigation</h3>
-            <p>Real-time 3D path planning with dynamic occupancy-grid mapping and trajectory optimization.</p>
-          </div>
-          <div class="about-card">
-            <span class="about-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M10.5 2v3M13.5 2v3M10.5 19v3M13.5 19v3M2 10.5h3M2 13.5h3M19 10.5h3M19 13.5h3"/><rect x="10.5" y="10.5" width="3" height="3" rx="0.5"/></svg>
-            </span>
-            <h3>State Estimation</h3>
-            <p>Visual-Inertial Odometry fused with an extended Kalman filter for GPS-denied operation.</p>
-          </div>
-          <div class="about-card">
-            <span class="about-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.5"/></svg>
-            </span>
-            <h3>Vision on the Edge</h3>
-            <p>YOLOv8 detection, landing-zone recognition, and visual tracking computed onboard.</p>
-          </div>
-          <div class="about-card">
-            <span class="about-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4.5 5v6c0 4.8 3.2 8.4 7.5 11 4.3-2.6 7.5-6.2 7.5-11V5L12 2Z"/><path d="m8.8 12 2.2 2.2 4.2-4.4"/></svg>
-            </span>
-            <h3>Fail-Safe Systems</h3>
-            <p>Automated Return-to-Launch, obstacle fallback, and low-battery management triggers.</p>
-          </div>
+        <div class="panels">
+          <article class="panel" tabindex="0" data-panel="nav">
+            <canvas aria-hidden="true"></canvas>
+            <div class="panel-text">
+              <h3>Autonomous Navigation</h3>
+              <p>Real-time 3D path planning with dynamic occupancy-grid mapping and trajectory optimization.</p>
+            </div>
+          </article>
+          <article class="panel" tabindex="0" data-panel="vio">
+            <canvas aria-hidden="true"></canvas>
+            <div class="panel-text">
+              <h3>State Estimation</h3>
+              <p>Visual-Inertial Odometry fused with an extended Kalman filter for GPS-denied operation.</p>
+            </div>
+          </article>
+          <article class="panel" tabindex="0" data-panel="vision">
+            <canvas aria-hidden="true"></canvas>
+            <div class="panel-text">
+              <h3>Vision on the Edge</h3>
+              <p>YOLOv8 detection, landing-zone recognition, and visual tracking computed onboard.</p>
+            </div>
+          </article>
+          <article class="panel" tabindex="0" data-panel="rtl">
+            <canvas aria-hidden="true"></canvas>
+            <div class="panel-text">
+              <h3>Fail-Safe Systems</h3>
+              <p>Automated Return-to-Launch, obstacle fallback, and low-battery management triggers.</p>
+            </div>
+          </article>
         </div>
       </div>
     </section>
@@ -198,7 +160,8 @@
             estimation to planning and control.
           </p>
         </div>
-        <div class="feature-list">
+        <div class="subway" id="subway" hidden></div>
+        <div class="feature-list" id="feature-list">
           <div class="feature-item">
             <h3>State Estimation</h3>
             <p>Visual-Inertial Odometry (VIO) integrated with EKF for GPS-denied environments.</p>
@@ -236,6 +199,46 @@
             A Pixhawk 6C flight controller paired with an NVIDIA Jetson companion
             computer over uXRCE-DDS / MAVLink.
           </p>
+        </div>
+        <div class="flow" id="flow" hidden>
+          <div class="flow-head">
+            <div class="flow-tabs" role="group" aria-label="Choose a flowchart">
+              <button type="button" data-flow="system" aria-pressed="true">System</button>
+              <button type="button" data-flow="mission" aria-pressed="false">Mission</button>
+            </div>
+            <span class="flow-hint">Select a block to zoom in</span>
+            <span class="flow-zoom" aria-hidden="true">ZOOM <b id="flow-zoom">1.0×</b></span>
+          </div>
+          <svg class="flow-stage" id="flow-stage" role="img" aria-label="Animated flowchart"></svg>
+          <div class="flow-foot">
+            <div class="flow-cap">
+              <p class="flow-step" id="flow-step"></p>
+              <h3 id="flow-title"></h3>
+              <p id="flow-text"></p>
+            </div>
+            <div class="flow-ctrl">
+              <button type="button" id="flow-prev" aria-label="Previous step">‹</button>
+              <button type="button" id="flow-play" aria-label="Pause tour">❚❚</button>
+              <button type="button" id="flow-next" aria-label="Next step">›</button>
+            </div>
+            <div class="flow-bar" aria-hidden="true"><span id="flow-bar"></span></div>
+          </div>
+        </div>
+        <div class="lab" id="avionics" hidden>
+          <div class="lab-head">
+            <h3>Inside the avionics</h3>
+            <div class="seg" role="group" aria-label="Avionics view">
+              <button type="button" data-mode="parts" aria-pressed="true">Parts</button>
+              <button type="button" data-mode="signals" aria-pressed="false">Signals</button>
+              <button type="button" data-mode="packets" aria-pressed="false">Packets</button>
+              <button type="button" data-mode="heat" aria-pressed="false">Heat</button>
+            </div>
+            <label class="lab-range">Explode <input type="range" id="av-explode" min="0" max="100" value="0"></label>
+          </div>
+          <div class="lab-body">
+            <div class="lab-view" id="av-view"><p class="lab-load">Loading 3D model…</p></div>
+            <aside class="lab-side" id="av-side" aria-live="polite"></aside>
+          </div>
         </div>
         <div class="arch-grid">
           <div class="arch-card">
@@ -290,6 +293,25 @@
           <p class="eyebrow">04 &mdash; Hardware</p>
           <h2>Platform specifications</h2>
           <p class="section-sub">The Holybro X500 V2 500&nbsp;mm carbon-fiber airframe with a full autonomy payload.</p>
+        </div>
+        <div class="lab" id="airframe" hidden>
+          <div class="lab-strip" aria-label="Simulated telemetry">
+            <span class="sim-tag">Simulated</span>
+            <span>ALT <b id="af-alt">0.0 m</b></span><span>VEL <b id="af-vel">0.0 m/s</b></span>
+            <span>PITCH <b id="af-pitch">0°</b></span><span>THR <b id="af-thr">0%</b></span><span>BAT <b id="af-bat">16.8 V</b></span>
+          </div>
+          <div class="lab-head">
+            <h3>Airframe</h3>
+            <div class="seg" id="af-payload" role="group" aria-label="Attach or detach payload"></div>
+            <div class="seg">
+              <button type="button" id="af-weight" aria-pressed="false">Weight map</button>
+              <button type="button" id="af-explode" aria-pressed="false">Disassemble</button>
+            </div>
+          </div>
+          <div class="lab-body">
+            <div class="lab-view lab-tall" id="af-view"><p class="lab-load">Loading 3D model…</p></div>
+            <aside class="lab-side" id="af-side" aria-live="polite"></aside>
+          </div>
         </div>
         <div class="spec-grid">
           <div>
@@ -352,34 +374,136 @@
               <option value="compute">Compute</option>
             </select>
           </label>
+          <canvas class="radar" id="mission-radar" aria-hidden="true"></canvas>
           <button class="btn btn-ghost btn-sm" id="mission-resync" type="button">Force resync</button>
         </div>
-        <div class="mission-grid" id="mission-grid" aria-live="polite"></div>
+        <div class="mission-grid" id="mission-grid"><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
         <div class="mission-more-wrap">
           <button class="btn btn-ghost" id="mission-more" type="button">Show more ▸</button>
         </div>
       </div>
     </section>
 
-    <section class="section" id="gallery">
-      <canvas class="fx" data-fx="embers" aria-hidden="true"></canvas>
+    <section class="section" id="demos">
       <div class="container">
         <div class="section-head">
-          <p class="eyebrow">06 &mdash; Gallery · Auto-sync</p>
-          <h2>Field frames</h2>
-                  </div>
-        <p class="gallery-note" id="gallery-note" role="status">Syncing gallery…</p>
-        <div class="gallery-wall" id="gallery-wall" aria-live="polite"></div>
+          <p class="eyebrow">06 &mdash; Demos · On video</p>
+          <h2>See it fly</h2>
+          <p class="section-sub">Real flights and simulation runs. Pick one to play it here.</p>
+        </div>
+        <div class="sim" id="sim" hidden>
+          <div class="sim-head">
+            <div class="seg sim-list" id="sim-list" role="group" aria-label="Choose a flight"></div>
+            <button type="button" class="sim-split" id="sim-split" aria-pressed="false">Split screen</button>
+          </div>
+          <div class="sim-views" id="sim-views"></div>
+        </div>
+        <div class="demo-grid">
+          <a class="demo-card demo-lead" href="https://youtu.be/QCpkPOnU6uw" data-video="QCpkPOnU6uw" target="_blank" rel="noopener">
+            <span class="demo-thumb">
+              <img src="assets/demos/QCpkPOnU6uw.webp" width="1120" height="630" alt="" loading="lazy">
+              <span class="demo-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
+              <span class="demo-time">2:04</span>
+            </span>
+            <span class="demo-body">
+              <span class="demo-meta"><b>Simulation</b>Dec 2026</span>
+              <h3>Maze search and rescue</h3>
+              <span class="demo-text">AirMouse explores an unknown maze, finds the survivors and maps them, then flies back out on its own.</span>
+              <span class="demo-stats">
+                <span><b>100%</b>arena explored</span>
+                <span><b>6</b>survivors located</span>
+                <span><b>248 m</b>flown</span>
+                <span><b>7:26</b>mission time</span>
+              </span>
+            </span>
+          </a>
+          <a class="demo-card" href="https://youtu.be/y1GYuHiDs4U" data-video="y1GYuHiDs4U" target="_blank" rel="noopener">
+            <span class="demo-thumb">
+              <img src="assets/demos/y1GYuHiDs4U.webp" width="640" height="360" alt="" loading="lazy">
+              <span class="demo-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
+              <span class="demo-time">0:25</span>
+            </span>
+            <span class="demo-body">
+              <span class="demo-meta"><b>Real flight</b>Nov 2026</span>
+              <h3>Outdoor autonomous flight</h3>
+              <span class="demo-text">A real night flight among trees, mapping as it goes with ROS 2 and Explore Lite.</span>
+            </span>
+          </a>
+          <a class="demo-card" href="https://youtu.be/bwV-gUs8EIc" data-video="bwV-gUs8EIc" target="_blank" rel="noopener">
+            <span class="demo-thumb">
+              <img src="assets/demos/bwV-gUs8EIc.webp" width="640" height="360" alt="" loading="lazy">
+              <span class="demo-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
+              <span class="demo-time">1:09</span>
+            </span>
+            <span class="demo-body">
+              <span class="demo-meta"><b>Simulation</b>Nov 2026</span>
+              <h3>Indoor exploration and SLAM</h3>
+              <span class="demo-text">The drone picks its own next goal and maps an indoor space as it goes.</span>
+            </span>
+          </a>
+          <a class="demo-card" href="https://youtu.be/XxDwwBQxVR0" data-video="XxDwwBQxVR0" target="_blank" rel="noopener">
+            <span class="demo-thumb">
+              <img src="assets/demos/XxDwwBQxVR0.webp" width="640" height="360" alt="" loading="lazy">
+              <span class="demo-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
+              <span class="demo-time">0:33</span>
+            </span>
+            <span class="demo-body">
+              <span class="demo-meta"><b>Perception</b>Aug 2026</span>
+              <h3>Live camera segmentation</h3>
+              <span class="demo-text">YOLOv8 outlines people and objects in a live camera feed.</span>
+            </span>
+          </a>
+          <a class="demo-card" href="https://youtu.be/_6_5bGKiucE" data-video="_6_5bGKiucE" target="_blank" rel="noopener">
+            <span class="demo-thumb">
+              <img src="assets/demos/_6_5bGKiucE.webp" width="640" height="360" alt="" loading="lazy">
+              <span class="demo-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
+              <span class="demo-time">1:35</span>
+            </span>
+            <span class="demo-body">
+              <span class="demo-meta"><b>Simulation</b>Sep 2026</span>
+              <h3>Ten-drone delivery fleet</h3>
+              <span class="demo-text">A live dashboard dispatches, tracks and recharges ten simulated drones.</span>
+            </span>
+          </a>
+          <a class="demo-card" href="https://youtu.be/llQ6FosUVVo" data-video="llQ6FosUVVo" target="_blank" rel="noopener">
+            <span class="demo-thumb">
+              <img src="assets/demos/llQ6FosUVVo.webp" width="640" height="360" alt="" loading="lazy">
+              <span class="demo-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
+              <span class="demo-time">0:28</span>
+            </span>
+            <span class="demo-body">
+              <span class="demo-meta"><b>Simulation</b>Aug 2026</span>
+              <h3>PX4 takeoff and landing</h3>
+              <span class="demo-text">The X500 takes off and lands in the Gazebo Baylands world, flown by PX4.</span>
+            </span>
+          </a>
+        </div>
+        <div class="mission-more-wrap">
+          <a class="btn btn-ghost" href="https://www.youtube.com/@reman_dey/videos" target="_blank" rel="noopener">More videos on YouTube &rarr;</a>
+        </div>
       </div>
     </section>
 
-    <section class="section section-alt" id="live">
+    <section class="section section-alt" id="gallery">
+      <canvas class="fx" data-fx="embers" aria-hidden="true"></canvas>
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">07 &mdash; Gallery · Auto-sync</p>
+          <h2>Field frames</h2>
+        </div>
+        <p class="gallery-note" id="gallery-note" role="status">Syncing gallery…</p>
+      </div>
+      <div class="gallery-wall" id="gallery-wall" tabindex="0" aria-label="Photo film strip"></div>
+      <div class="container gallery-ctrl"><button class="btn btn-ghost btn-sm" id="gallery-play" type="button" aria-pressed="true">Pause strip</button></div>
+    </section>
+
+    <section class="section" id="live">
       <canvas class="fx" data-fx="trace" aria-hidden="true"></canvas>
       <div class="container">
         <div class="section-head">
-          <p class="eyebrow">07 &mdash; Live Ops · GitHub sync</p>
+          <p class="eyebrow">08 &mdash; Live Ops · GitHub sync</p>
           <h2>Repository telemetry, live</h2>
-          <p class="section-sub"><span id="gh-sync-state">Connecting…</span> · <span id="gh-cache-note">unauthenticated (60 req/hr shared)</span></p>
+          <p class="section-sub"><i class="sync-dot" id="sync-dot" aria-hidden="true"></i><span id="gh-sync-state">Connecting…</span> · <span id="gh-cache-note">unauthenticated (60 req/hr shared)</span></p>
         </div>
         <div class="stat-grid">
           <div class="stat-tile"><span class="stat-num" id="gh-repos">–</span><span class="stat-label">Public repos</span></div>
@@ -389,8 +513,9 @@
         </div>
         <div class="live-grid">
           <div class="live-card">
-            <h3>Languages</h3>
-            <div id="lang-bars"><p class="muted">Syncing…</p></div>
+            <h3 id="lang-title">Languages</h3>
+            <canvas class="pie" id="lang-pie" aria-hidden="true"></canvas>
+            <div id="lang-bars"><p class="skel-line"></p><p class="skel-line"></p><p class="skel-line"></p></div>
           </div>
           <div class="live-card">
             <h3>Last transmission</h3>
@@ -400,8 +525,10 @@
             <h3>Recent repos</h3>
             <ul class="recent-list" id="gh-recent"><li class="muted">Syncing…</li></ul>
           </div>
-          <div class="live-card">
-            <h3>Contribution chart</h3>
+          <div class="live-card live-wide">
+            <h3>Commit activity · last 12 months</h3>
+            <div class="heat" id="commit-heat" hidden></div>
+            <p class="muted" id="commit-note"></p>
             <a id="gh-chart-link" href="https://github.com/the-robotronics-club" target="_blank" rel="noopener">
               <img id="gh-chart" src="https://ghchart.rshah.org/the-robotronics-club" alt="Contribution chart for the-robotronics-club" loading="lazy" onerror="this.style.display='none';document.getElementById('gh-chart-fallback').style.display='block';">
             </a>
@@ -411,15 +538,32 @@
       </div>
     </section>
 
-    <section class="section" id="telemetry">
+    <section class="section section-alt" id="telemetry">
       <canvas class="fx" data-fx="waves" aria-hidden="true"></canvas>
       <div class="container">
         <div class="section-head">
-          <p class="eyebrow">08 &mdash; Environment · Real device data</p>
+          <p class="eyebrow">09 &mdash; Environment · Real device data</p>
           <h2>Ground-station environment</h2>
-          <p class="section-sub">100% client-side. Nothing leaves the browser. Motion sensors are opt-in; once live, tilt steers the hero particle field.</p>
+          <p class="section-sub">Read in your browser and sent nowhere. The network test only asks this site for a tiny file. Motion sensors are opt-in; once live, tilt steers the hero terrain.</p>
         </div>
-        <div class="env-grid" id="env-grid" aria-live="polite"></div>
+        <div class="ops-grid">
+          <div class="scope">
+            <div class="scope-head"><h3>Oscilloscope</h3><div id="scope-keys" class="scope-keys"></div></div>
+            <canvas id="scope" role="img" aria-label="Live traces of this device's motion, pointer, scroll and frame time"></canvas>
+            <p class="muted">Every trace is measured on this device. Browsers cannot read temperature, humidity or pressure.</p>
+          </div>
+          <div class="compass-card">
+            <h3>Compass</h3>
+            <div class="compass" id="compass" aria-hidden="true"><div class="compass-dial"><i></i><b>N</b><b>E</b><b>S</b><b>W</b></div></div>
+            <p class="muted" id="compass-note"></p>
+          </div>
+          <div class="net-card">
+            <h3>Network</h3>
+            <div class="net-row"><div class="bars" id="net-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><p id="net-text">Measuring…</p></div>
+            <canvas id="net-graph" aria-hidden="true"></canvas>
+          </div>
+        </div>
+        <div class="env-grid" id="env-grid"></div>
         <div class="env-actions">
           <button class="btn btn-ghost btn-sm" id="motion-btn" type="button">Enable motion sensors</button>
           <button class="btn btn-ghost btn-sm" id="reduce-motion-btn" type="button">Reduce motion</button>
@@ -429,26 +573,31 @@
       </div>
     </section>
 
-    <section class="section section-alt" id="stack">
+    <section class="section" id="stack">
       <canvas class="fx" data-fx="radar" aria-hidden="true"></canvas>
       <div class="container">
         <div class="section-head">
-          <p class="eyebrow">09 &mdash; Stack graph · Interactive</p>
+          <p class="eyebrow">10 &mdash; Stack graph · Interactive</p>
           <h2>Skill → mission linkage</h2>
-          <p class="section-sub">Select a node (click / Enter / Space) to highlight matching missions.</p>
+          <p class="section-sub">Pick a skill to see the missions that depend on it. Drag a node to pull the network around.</p>
+        </div>
+        <div class="graph" id="graph" hidden>
+          <canvas id="graph-cv" aria-hidden="true"></canvas>
+          <aside class="lab-side" id="graph-side" aria-live="polite"></aside>
         </div>
         <div class="skill-graph" id="skill-graph" role="group" aria-label="Skill dependency graph"></div>
       </div>
     </section>
 
-    <section class="section" id="get-started">
+    <section class="section section-alt" id="get-started">
       <div class="container">
         <div class="section-head">
-          <p class="eyebrow">10 &mdash; Get Started</p>
+          <p class="eyebrow">11 &mdash; Get Started</p>
           <h2>Clone, build, and fly in simulation</h2>
           <p class="section-sub">Jump into the workspace in three steps. Full details live in the documentation.</p>
         </div>
-        <div class="steps">
+        <div class="term-demo" id="term-demo" hidden></div>
+        <div class="steps" id="steps">
           <div class="step">
             <span class="step-num">01</span>
             <h3>Clone</h3>
@@ -466,28 +615,29 @@ source install/setup.bash</code></pre>
           <div class="step">
             <span class="step-num">03</span>
             <h3>Simulate</h3>
-            <pre><code>micro-ros-agent udp4 --port 8888 -v
+            <pre><code># terminal 1: DDS agent
+MicroXRCEAgent udp4 -p 8888 -v
 
 # terminal 2: PX4 SITL + Gazebo
 make px4_sitl gazebo
 
-# terminal 3: autonomy bring-up
-ros2 launch quadcopter_bringup sitl_simulation.launch.py</code></pre>
+# terminal 3: keyboard teleop
+ros2 run quadcopter_bringup teleop</code></pre>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="section section-alt" id="sponsors">
+    <section class="section" id="sponsors">
       <div class="container">
         <div class="section-head">
-          <p class="eyebrow">11 &mdash; Sponsors</p>
+          <p class="eyebrow">12 &mdash; Sponsors</p>
           <h2>Proudly supported by</h2>
           <p class="section-sub">
             We are grateful to the organizations that make this project possible.
           </p>
         </div>
-        <div class="sponsor-grid">
+        <div class="sponsor-grid" id="sponsor-grid">
           <div class="sponsor-card">
             <span class="sponsor-logo" aria-hidden="true">S1</span>
             <p class="sponsor-name">Sponsor One</p>
@@ -512,7 +662,7 @@ ros2 launch quadcopter_bringup sitl_simulation.launch.py</code></pre>
       </div>
     </section>
 
-    <section class="section" id="contact">
+    <section class="section section-alt" id="contact">
       <canvas class="fx" data-fx="ping" aria-hidden="true"></canvas>
       <div class="container">
         <div class="contact-panel">
@@ -549,8 +699,8 @@ ros2 launch quadcopter_bringup sitl_simulation.launch.py</code></pre>
       <div class="footer-grid">
         <div class="footer-brand">
           <a href="#home" class="brand">
-            <svg class="brand-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/><path d="M12 12v6.5"/><circle cx="12" cy="19.5" r="1.6"/><rect x="8" y="7.5" width="8" height="2.6" rx="1.2"/><rect x="8.6" y="3.6" width="2.8" height="1.9" rx="0.9" fill="currentColor" stroke="none"/><rect x="12.6" y="3.6" width="2.8" height="1.9" rx="0.9" fill="currentColor" stroke="none"/><rect x="8.6" y="11.5" width="2.8" height="1.9" rx="0.9" fill="currentColor" stroke="none"/><rect x="12.6" y="11.5" width="2.8" height="1.9" rx="0.9" fill="currentColor" stroke="none"/></svg>
-            <span class="brand-text">AEROXMD</span>
+            <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="4.4"><circle cx="9.5" cy="9.5" r="5.8"/><circle cx="38.5" cy="9.5" r="5.8"/><circle cx="9.5" cy="38.5" r="5.8"/><circle cx="38.5" cy="38.5" r="5.8"/><path d="M13.6 13.6 34.4 34.4M34.4 13.6 13.6 34.4" stroke-width="4.8"/></g><path class="brand-arrow" d="M24 4 34.5 31 24 26.4 13.5 31Z"/></svg>
+            <span class="brand-text">AERO<span class="accent">X</span>MD</span>
           </a>
           <p>Autonomous aerial robotics by the Robotronics Club at the Indian Institute of Technology Mandi.</p>
           <ul class="socials">
@@ -615,6 +765,14 @@ ros2 launch quadcopter_bringup sitl_simulation.launch.py</code></pre>
     <p class="viewer-cap" id="viewer-cap"></p>
   </div>
 
+  <div class="viewer" id="demo-player" role="dialog" aria-modal="true" aria-labelledby="demo-title" hidden>
+    <button class="viewer-btn viewer-close" id="demo-close" aria-label="Close video">✕</button>
+    <div class="demo-stage">
+      <div class="demo-frame" id="demo-frame"></div>
+      <p class="demo-bar"><span id="demo-title"></span><a id="demo-link" target="_blank" rel="noopener">Watch on YouTube &rarr;</a></p>
+    </div>
+  </div>
+
   <div class="modal" id="mission-modal" role="dialog" aria-modal="true" aria-labelledby="mm-title" hidden>
     <div class="modal-box">
       <button class="viewer-btn" id="mission-close" aria-label="Close mission dossier">✕</button>
@@ -648,10 +806,16 @@ ros2 launch quadcopter_bringup sitl_simulation.launch.py</code></pre>
     </div>
   </div>
 
+  <div class="notes" id="notes" role="status"></div>
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
   <noscript><p style="text-align:center;padding:1rem">AEROXMD needs JavaScript for live GitHub/gallery/telemetry. Static docs still readable above.</p></noscript>
 
   <script src="js/main.js"></script>
+  <script src="js/fx-core.js"></script>
+  <script src="js/fx-pipeline.js"></script>
+  <script src="js/fx-3d.js"></script>
+  <script src="js/fx-ops.js"></script>
+  <script src="js/fx-sim.js"></script>
 </body>
 </html>
