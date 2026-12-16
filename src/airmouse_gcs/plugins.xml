@@ -1,0 +1,5 @@
+<library path="airmouse_gcs">
+  <class name="airmouse_gcs/MissionPanel" type="airmouse_gcs::MissionPanel" base_class_type="rviz_common::Panel">
+    <description>NIDAR AirMouse mission control: START, RECALL, ABORT, E-STOP and live status.</description>
+  </class>
+</library>

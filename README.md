@@ -142,6 +142,20 @@ cd src && source install/setup.bash
 ros2 run quadcopter_bringup teleop
 ```
 
+### NIDAR AirMouse Mission (Ignition Gazebo)
+
+The complete NIDAR Problem Statement 2 mission: autonomous maze exploration,
+mapping, survivor tagging and exit, controlled from an RViz ground station.
+
+```bash
+cd src
+colcon build --packages-select airmouse_gazebo airmouse_mission airmouse_gcs
+source install/setup.bash
+ros2 launch airmouse_mission mission.launch.py seed:=1      # then press START MISSION
+```
+
+Setup, results and videos: [src/airmouse_mission/README.md](src/airmouse_mission/README.md).
+
 ### Hardware
 
 1. Power the airframe; confirm the Pixhawk boots and links over UART.
@@ -217,9 +231,13 @@ quadcopter/
 |-- electronics/                 # Wiring, BOM, system architecture
 |-- src/                         # ROS 2 colcon workspace
 |   |-- quadcopter_bringup/      # Autonomy package (teleop control node)
+|   |-- airmouse_gazebo/         # NIDAR AirMouse: arena, airframe, PX4 <-> Ignition plugin
+|   |-- airmouse_mission/        # NIDAR AirMouse: autonomy, detector, referee, launch file
+|   |-- airmouse_gcs/            # NIDAR AirMouse: RViz ground control station
 |   |-- px4_ros_com/             # PX4 <-> ROS 2 bridge + example nodes
 |   |-- px4_msgs/                # PX4 uORB message definitions
 |   `-- worlds/                  # Simulation world files
+|-- media/airmouse/              # Recorded simulation videos
 `-- website/                     # Project website
 ```
 

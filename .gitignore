@@ -4,6 +4,7 @@ src/install
 src/log
 venv/
 *.pt
+!src/airmouse_mission/models/survivor_pose.pt
 *.onnx
 __pycache__/
 *.pyc

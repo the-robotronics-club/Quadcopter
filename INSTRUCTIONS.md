@@ -82,6 +82,9 @@ quadcopter/
 |-- electronics/                 # Wiring, BOM, system architecture
 `-- src/                         # ROS 2 colcon workspace
     |-- quadcopter_bringup/      # Autonomy bringup package (Python)
+    |-- airmouse_gazebo/         # NIDAR AirMouse simulation (see airmouse_mission/README.md)
+    |-- airmouse_mission/        # NIDAR AirMouse autonomy and launch file
+    |-- airmouse_gcs/            # NIDAR AirMouse RViz ground station
     |-- px4_ros_com/             # PX4 <-> ROS 2 bridge + examples
     |-- px4_msgs/                # PX4 uORB message/service definitions
     |-- build/                   # colcon build output (gitignored)

@@ -1,0 +1,90 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+  - Class: airmouse_gcs/MissionPanel
+    Name: Mission Control
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Class: rviz_default_plugins/Map
+      Name: Generated 2D map
+      Enabled: true
+      Alpha: 0.55
+      Color Scheme: costmap
+      Draw Behind: true
+      Topic:
+        Value: /airmouse/map
+        Depth: 1
+        Durability Policy: Transient Local
+        Reliability Policy: Reliable
+        History Policy: Keep Last
+    - Class: rviz_default_plugins/MarkerArray
+      Name: Walls, rooms and survivor tags
+      Enabled: true
+      Topic:
+        Value: /airmouse/markers
+        Depth: 5
+        Durability Policy: Transient Local
+        Reliability Policy: Reliable
+        History Policy: Keep Last
+    - Class: rviz_default_plugins/Path
+      Name: Flown path
+      Enabled: true
+      Color: 80; 200; 255
+      Alpha: 0.8
+      Line Style: Lines
+      Line Width: 0.03
+      Pose Style: None
+      Topic: {Value: /airmouse/trail, Depth: 2, Durability Policy: Volatile, Reliability Policy: Reliable, History Policy: Keep Last}
+    - Class: rviz_default_plugins/Path
+      Name: Planned path
+      Enabled: true
+      Color: 120; 255; 90
+      Alpha: 1
+      Line Style: Billboards
+      Line Width: 0.06
+      Pose Style: None
+      Topic: {Value: /airmouse/plan, Depth: 2, Durability Policy: Volatile, Reliability Policy: Reliable, History Policy: Keep Last}
+    - Class: rviz_default_plugins/Pose
+      Name: Estimated drone pose
+      Enabled: true
+      Shape: Arrow
+      Color: 255; 210; 0
+      Alpha: 1
+      Shaft Length: 0.35
+      Shaft Radius: 0.09
+      Head Length: 0.30
+      Head Radius: 0.21
+      Topic: {Value: /airmouse/pose, Depth: 5, Durability Policy: Volatile, Reliability Policy: Reliable, History Policy: Keep Last}
+    - Class: rviz_default_plugins/Marker
+      Name: Live lidar
+      Enabled: true
+      Topic: {Value: /airmouse/lidar_points, Depth: 2, Durability Policy: Volatile, Reliability Policy: Best Effort, History Policy: Keep Last}
+    - Class: rviz_default_plugins/Image
+      Name: Live drone camera
+      Enabled: true
+      Topic: {Value: /airmouse/camera/annotated, Depth: 1, Durability Policy: Volatile, Reliability Policy: Best Effort, History Policy: Keep Last}
+  Enabled: true
+  Global Options:
+    Background Color: 18; 22; 28
+    Fixed Frame: map
+    Frame Rate: 20
+  Name: root
+  Tools:
+    - Class: rviz_default_plugins/MoveCamera
+  Value: true
+  Views:
+    Current:
+      Class: rviz_default_plugins/TopDownOrtho
+      Name: Current View
+      Angle: 0
+      Scale: 54
+      X: 7.4
+      Y: 7.2
+Window Geometry:
+  Height: 1000
+  Width: 1440
+  X: 60
+  Y: 30
+  Hide Left Dock: false
+  Hide Right Dock: false

@@ -1,0 +1,11 @@
+# Ignition -> ROS 2.  Sensor topics feed the autonomy; /referee/* topics carry
+# ground truth and spectator video and are used only for scoring and recording.
+- {topic_name: /clock, ros_type_name: rosgraph_msgs/msg/Clock, gz_type_name: ignition.msgs.Clock, direction: GZ_TO_ROS}
+- {topic_name: /airmouse/scan, ros_type_name: sensor_msgs/msg/LaserScan, gz_type_name: ignition.msgs.LaserScan, direction: GZ_TO_ROS}
+- {topic_name: /airmouse/range_down, ros_type_name: sensor_msgs/msg/LaserScan, gz_type_name: ignition.msgs.LaserScan, direction: GZ_TO_ROS}
+- {topic_name: /airmouse/camera/image, ros_type_name: sensor_msgs/msg/Image, gz_type_name: ignition.msgs.Image, direction: GZ_TO_ROS}
+- {topic_name: /airmouse/camera/depth_image, ros_type_name: sensor_msgs/msg/Image, gz_type_name: ignition.msgs.Image, direction: GZ_TO_ROS}
+- {topic_name: /airmouse/contacts, ros_type_name: ros_gz_interfaces/msg/Contacts, gz_type_name: ignition.msgs.Contacts, direction: GZ_TO_ROS}
+- {topic_name: /referee/ground_truth, ros_type_name: nav_msgs/msg/Odometry, gz_type_name: ignition.msgs.Odometry, direction: GZ_TO_ROS}
+- {topic_name: /referee/overhead, ros_type_name: sensor_msgs/msg/Image, gz_type_name: ignition.msgs.Image, direction: GZ_TO_ROS}
+- {topic_name: /referee/chase, ros_type_name: sensor_msgs/msg/Image, gz_type_name: ignition.msgs.Image, direction: GZ_TO_ROS}
