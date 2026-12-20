@@ -21,8 +21,9 @@ TRACK_MEMORY_FRAMES = 8
 HAZE_SKIP_THRESHOLD = 0.05
 
 
-def load_model():
-    return YOLO(MODEL_NAME, task="detect")
+def load_model(path=MODEL_NAME):
+    # Exported models (.onnx) do not say what task they are for; .pt files do.
+    return YOLO(path) if str(path).endswith(".pt") else YOLO(path, task="detect")
 
 
 def enhance_low_light(frame):

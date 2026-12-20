@@ -21,17 +21,18 @@ class SurvivorDetectionNode(Node):
 
         self.declare_parameter("camera_topic", "/cam")
         self.declare_parameter("show_debug_window", True)
+        self.declare_parameter("model", pipeline.MODEL_NAME)
 
         camera_topic = self.get_parameter("camera_topic").get_parameter_value().string_value
         self.show_debug_window = self.get_parameter("show_debug_window").get_parameter_value().bool_value
 
         self.bridge = CvBridge()
-        self.model = pipeline.load_model()
+        self.model = pipeline.load_model(self.get_parameter("model").value)
         self.tracker = pipeline.SimpleTracker()
         self.frame_count = 0
 
         self.subscription = self.create_subscription(
-            Image, camera_topic, self.image_callback, 10
+            Image, camera_topic, self.image_callback, 1
         )
         self.annotated_pub = self.create_publisher(Image, "/survivor_detection/annotated", 10)
         self.detections_pub = self.create_publisher(String, "/survivor_detection/detections", 10)
@@ -56,7 +57,10 @@ class SurvivorDetectionNode(Node):
             }
             for track in tracks
         ]
-        self.detections_pub.publish(String(data=json.dumps(detections_payload)))
+        # survivor_mapper needs the capture time to look up depth and drone pose.
+        stamp = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
+        self.detections_pub.publish(String(data=json.dumps(
+            {"stamp": stamp, "detections": detections_payload})))
 
         display_frame = pipeline.draw_tracks(frame, tracks, self.frame_count)
 
