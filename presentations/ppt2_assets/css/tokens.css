@@ -1,0 +1,56 @@
+/* =====================================================================
+   AEROXMD · PROGRESS REVIEW 2 · DESIGN TOKENS
+   Palette, type and motion values follow the reference deck's design
+   system. Green = implemented / active / main data path. Orange =
+   challenge / gap / not done. Blue only for the depth axis.
+   ===================================================================== */
+:root {
+  /* surfaces and ink */
+  --paper: #f6f7f2;
+  --paper-2: #eef1e8;
+  --white: #ffffff;
+  --ink: #111912;
+  --ink-2: #364038;
+  --ink-3: #6b746c;
+  --ink-4: #a3aaa2;
+  --line: #dde2d6;
+  --line-2: #c9d0c3;
+
+  /* greens */
+  --green: #3a8a17;
+  --green-deep: #215c0b;
+  --green-ink: #2b6d12;
+  --lime: #86cf3f;
+  --lime-soft: #c4e59c;
+  --tint: #edf5e3;
+  --tint-2: #e2efd2;
+
+  /* counter-accents */
+  --orange: #e2622a;
+  --orange-ink: #b3471a;
+  --orange-soft: #f5b089;
+  --orange-tint: #fcede4;
+  --blue: #3b78c9;
+
+  /* diagram neutrals */
+  --panel: rgba(243, 244, 240, .92);
+  --panel-line: #d3d6cf;
+  --arrow: #555c56;
+
+  --stage-bg: #0c120d;
+  --slide-bg: transparent;
+
+  /* type: the three families ship latin subsets; AX Symbols fills in arrows and maths */
+  --f-display: "Bricolage Grotesque", "AX Symbols", "Instrument Sans", system-ui, sans-serif;
+  --f-body: "Instrument Sans", "AX Symbols", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", "AX Symbols", ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+  /* motion */
+  --ease: cubic-bezier(.22, .9, .24, 1);
+  --ease-io: cubic-bezier(.65, 0, .35, 1);
+  --ease-cam: cubic-bezier(.65, 0, .25, 1);
+  --t-rv: .75s;
+  --t-draw: 1.3s;
+  --t-cam: 1.25s;
+  --stagger: 85ms;
+}

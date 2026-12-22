@@ -1,0 +1,90 @@
+/* =====================================================================
+   CHROME: in-stage counter / progress / section; out-of-stage controls,
+   overview grid, help, notes panel, toast
+   ===================================================================== */
+
+/* === IN-STAGE CHROME (above slides) === */
+.chrome { position: absolute; left: 0; right: 0; bottom: 0; height: 80px; z-index: 60; pointer-events: none;
+  transition: opacity .3s var(--ease); }
+.chrome .count { position: absolute; left: 120px; bottom: 36px; font: 500 18px/1 var(--f-mono); color: var(--ink-2); letter-spacing: .04em; }
+.chrome .count b { color: var(--ink); font-weight: 700; }
+.chrome .count span { color: var(--ink-4); }
+.chrome .count .int { color: var(--orange-ink); font-weight: 700; letter-spacing: .14em; }
+.chrome .sect { position: absolute; right: 120px; bottom: 36px; font: 500 15px/1 var(--f-mono); color: var(--ink-3);
+  letter-spacing: .2em; text-transform: uppercase; }
+.chrome .bar { position: absolute; left: 330px; right: 560px; bottom: 43px; height: 2px; background: var(--line); border-radius: 2px; overflow: hidden; }
+.chrome .bar i { position: absolute; inset: 0; transform-origin: 0 50%; transform: scaleX(0);
+  background: linear-gradient(90deg, var(--green), var(--lime)); transition: transform .8s var(--ease); }
+.chrome .steps { position: absolute; left: 212px; bottom: 39px; display: flex; gap: 7px; }
+.chrome .steps i { width: 8px; height: 8px; border-radius: 50%; background: var(--line-2); transition: background .3s, transform .3s; }
+.chrome .steps i.on { background: var(--green); }
+.chrome .steps i.cam { border-radius: 2px; }
+.chrome::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 170px; opacity: 0; transition: opacity .6s;
+  background: linear-gradient(180deg, rgba(246, 247, 242, 0), rgba(246, 247, 242, .97) 62%); }
+.deck-stage:has(.slide.active.zoomed) .chrome::before { opacity: 1; }
+.deck-stage.on-cover .chrome { opacity: 0; }
+.deck-stage.bare .chrome .sect { opacity: 0; }
+.deck-stage.flying .chrome { opacity: 0; }
+
+/* Team wordmark, top right of every slide except the cover (outside the camera) */
+.brand { position: absolute; top: 46px; right: 120px; z-index: 50; pointer-events: none; display: flex; align-items: baseline; gap: 12px;
+  font: 700 22px/1 var(--f-display); letter-spacing: -.01em; color: var(--ink); transition: opacity .4s var(--ease); }
+.brand::before { content: ""; width: 12px; height: 12px; border-radius: 3px; background: var(--lime); align-self: center;
+  box-shadow: 16px 0 0 -2px var(--green); margin-right: 16px; }
+.brand span { font: 500 13px/1 var(--f-mono); letter-spacing: .16em; color: var(--ink-3); }
+/* NIDAR logo (official rulebook artwork, recoloured for a light page) left of the team wordmark */
+.brand { align-items: center; }
+.brand .nidar { order: -2; display: block; width: 136px; height: 47px; background: url(../img/nidar_logo.png) left center / contain no-repeat; }
+.brand .sep { order: -1; display: block; width: 1.5px; height: 34px; background: var(--line-2, #cfd4cb); margin: 0 14px 0 10px; }
+.brand b { font: inherit; }
+.slide.zoomed .brand { opacity: 0; }
+
+/* === UI OUTSIDE THE STAGE === */
+.ui { position: fixed; left: 50%; bottom: 20px; transform: translate(-50%, 14px); display: flex; gap: 6px; padding: 7px; border-radius: 14px;
+  background: rgba(17, 25, 18, .82); backdrop-filter: blur(12px); z-index: 1000; opacity: 0; transition: opacity .35s, transform .35s; }
+.ui.show { opacity: 1; transform: translate(-50%, 0); }
+.ui button { all: unset; cursor: pointer; color: #e8efe2; font: 500 13px/1 var(--f-mono); padding: 10px 13px; border-radius: 9px; letter-spacing: .04em; }
+.ui button:hover, .ui button:focus-visible { background: rgba(255, 255, 255, .12); }
+.ui .pos { color: #9fb39b; font: 500 13px/1 var(--f-mono); padding: 10px 8px; min-width: 70px; text-align: center; }
+
+.overview { position: fixed; inset: 0; z-index: 2000; background: rgba(10, 15, 11, .95); backdrop-filter: blur(6px); overflow: auto;
+  display: none; padding: 48px 56px; }
+.overview.open { display: block; }
+.overview h3 { color: #cfe0c6; font: 600 14px/1 var(--f-mono); letter-spacing: .2em; margin: 0 0 24px; }
+.overview .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 26px; }
+.overview .th { position: relative; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; cursor: pointer; outline: 2px solid transparent;
+  transition: outline-color .2s, transform .2s; background: var(--paper); }
+.overview .th:hover, .overview .th:focus-visible { outline-color: var(--lime); transform: translateY(-2px); }
+.overview .th.cur { outline-color: #fff; }
+.overview .th .inner { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; pointer-events: none; }
+.overview .th .n { position: absolute; left: 10px; bottom: 8px; z-index: 5; font: 700 13px/1 var(--f-mono); color: #fff;
+  background: rgba(17, 25, 18, .8); padding: 5px 8px; border-radius: 6px; }
+.overview .th .n i { font-style: normal; font-weight: 500; color: #b8c8b2; margin-left: 8px; }
+
+.help { position: fixed; right: 24px; top: 24px; z-index: 2100; background: rgba(17, 25, 18, .94); color: #e6eee0; border-radius: 14px;
+  padding: 22px 26px; font: 14px/1.9 var(--f-mono); display: none; max-width: 520px; }
+.help.open { display: block; }
+.help h4 { margin: 0 0 8px; font: 600 13px/1 var(--f-mono); letter-spacing: .2em; color: #9fd36a; }
+.help kbd { display: inline-block; min-width: 26px; text-align: center; padding: 0 7px; margin-right: 10px; border-radius: 6px;
+  background: rgba(255, 255, 255, .13); color: #fff; font: inherit; }
+.help p { margin: 10px 0 0; color: #9fb39b; font-size: 12.5px; line-height: 1.5; }
+
+/* small status toast (zoom on/off, internal on/off) */
+.toast { position: fixed; left: 50%; top: 26px; transform: translate(-50%, -12px); z-index: 2200; opacity: 0; pointer-events: none;
+  background: rgba(17, 25, 18, .9); color: #e6eee0; font: 500 14px/1 var(--f-mono); letter-spacing: .06em;
+  padding: 12px 18px; border-radius: 10px; transition: opacity .3s, transform .3s; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* === SPEAKER NOTES (N): a panel under the stage; the stage shrinks to make room === */
+.notes-panel { position: fixed; left: 0; right: 0; bottom: 0; height: var(--notes-h, 28vh); z-index: 900; display: none;
+  grid-template-columns: 1fr 300px; gap: 28px; padding: 18px 36px 22px; box-sizing: border-box;
+  background: #141c15; color: #e6eee0; border-top: 1px solid #2c3a2d; font: 400 19px/1.5 "Instrument Sans", system-ui, sans-serif; }
+.notes-on .notes-panel { display: grid; }
+.notes-panel .nt { overflow: auto; padding-right: 8px; }
+.notes-panel .nt h5 { margin: 0 0 8px; font: 600 13px/1 "JetBrains Mono", monospace; letter-spacing: .2em; color: #9fd36a; text-transform: uppercase; }
+.notes-panel .nt div { white-space: normal; }
+.notes-panel .nt code { font-family: "JetBrains Mono", monospace; font-size: .88em; color: #fff; }
+.notes-panel .side { font: 500 13px/1.6 "JetBrains Mono", monospace; color: #9fb39b; border-left: 1px solid #2c3a2d; padding-left: 22px; }
+.notes-panel .side b { display: block; color: #fff; font-size: 22px; margin-bottom: 6px; }
+.notes-panel .side .nx { margin-top: 14px; color: #cfe0c6; }
+.notes-panel .side .clock { margin-top: 14px; color: #fff; font-size: 18px; }

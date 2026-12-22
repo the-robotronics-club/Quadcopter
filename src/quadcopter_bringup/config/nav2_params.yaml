@@ -1,0 +1,181 @@
+planner_server:
+  ros__parameters:
+    expected_planner_frequency: 5.0
+    planner_plugins: [GridBased]
+    GridBased:
+      plugin: nav2_navfn_planner/NavfnPlanner
+      tolerance: 0.35
+      use_astar: true
+      allow_unknown: true
+
+controller_server:
+  ros__parameters:
+    controller_frequency: 20.0
+    min_x_velocity_threshold: 0.02
+    min_y_velocity_threshold: 0.02
+    min_theta_velocity_threshold: 0.02
+    progress_checker_plugin: progress_checker
+    goal_checker_plugins: [goal_checker]
+    controller_plugins: [FollowPath]
+    progress_checker:
+      plugin: nav2_controller::SimpleProgressChecker
+      required_movement_radius: 0.15
+      movement_time_allowance: 10.0
+    goal_checker:
+      plugin: nav2_controller::SimpleGoalChecker
+      stateful: true
+      xy_goal_tolerance: 0.25
+      yaw_goal_tolerance: 0.35
+    # A multirotor can slide sideways. Steering it like a car makes it stop,
+    # turn and back up at every wall end once corridors are only 1 m wide.
+    FollowPath:
+      plugin: nav2_mppi_controller::MPPIController
+      motion_model: Omni
+      time_steps: 40
+      model_dt: 0.05
+      batch_size: 1000
+      iteration_count: 1
+      vx_std: 0.2
+      vy_std: 0.2
+      wz_std: 0.5
+      vx_max: 0.9
+      vx_min: -0.35
+      vy_max: 0.5
+      wz_max: 1.5
+      prune_distance: 1.5
+      transform_tolerance: 0.3
+      temperature: 0.3
+      gamma: 0.015
+      visualize: false
+      # Thresholds are straight-line distances to the goal within which the path
+      # is ignored. Beyond 0.5 m the goal may be behind the wall of a 1 m corridor.
+      critics: [ConstraintCritic, ObstaclesCritic, GoalCritic, GoalAngleCritic, PathAlignCritic, PathFollowCritic, PathAngleCritic, PreferForwardCritic]
+      ConstraintCritic: {enabled: true, cost_power: 1, cost_weight: 4.0}
+      GoalCritic: {enabled: true, cost_power: 1, cost_weight: 5.0, threshold_to_consider: 0.5}
+      GoalAngleCritic: {enabled: true, cost_power: 1, cost_weight: 3.0, threshold_to_consider: 0.5}
+      ObstaclesCritic:
+        enabled: true
+        cost_power: 1
+        repulsion_weight: 3.0
+        # These two must match the local costmap, or it misjudges distances.
+        inflation_radius: 0.80
+        cost_scaling_factor: 3.0
+        critical_weight: 20.0
+        consider_footprint: false
+        collision_cost: 10000.0
+        collision_margin_distance: 0.06
+        near_goal_distance: 0.3
+      PathAlignCritic: {enabled: true, cost_power: 1, cost_weight: 12.0, max_path_occupancy_ratio: 0.05, trajectory_point_step: 3, threshold_to_consider: 0.5, offset_from_furthest: 10}
+      PathFollowCritic: {enabled: true, cost_power: 1, cost_weight: 6.0, offset_from_furthest: 8, threshold_to_consider: 0.4}
+      PathAngleCritic: {enabled: true, cost_power: 1, cost_weight: 2.0, offset_from_furthest: 6, threshold_to_consider: 0.5, max_angle_to_furthest: 0.8}
+      PreferForwardCritic: {enabled: true, cost_power: 1, cost_weight: 3.0, threshold_to_consider: 0.5}
+
+bt_navigator:
+  ros__parameters:
+    global_frame: map
+    robot_base_frame: base_link
+    odom_topic: /odom
+
+behavior_server:
+  ros__parameters:
+    costmap_topic: local_costmap/costmap_raw
+    footprint_topic: local_costmap/published_footprint
+    cycle_frequency: 5.0
+    behavior_plugins: [spin, backup, drive_on_heading, wait]
+    spin: {plugin: nav2_behaviors/Spin}
+    backup: {plugin: nav2_behaviors/BackUp}
+    drive_on_heading: {plugin: nav2_behaviors/DriveOnHeading}
+    wait: {plugin: nav2_behaviors/Wait}
+    global_frame: odom
+    robot_base_frame: base_link
+    transform_tolerance: 0.3
+    simulate_ahead_time: 1.0
+
+waypoint_follower:
+  ros__parameters:
+    loop_rate: 10
+    stop_on_failure: true
+
+velocity_smoother:
+  ros__parameters:
+    smoothing_frequency: 20.0
+    scale_velocities: false
+    feedback: OPEN_LOOP
+    max_velocity: [0.9, 0.5, 1.5]
+    min_velocity: [-0.4, -0.5, -1.5]
+    max_accel: [2.5, 2.5, 4.0]
+    max_decel: [-2.5, -2.5, -4.0]
+    odom_topic: /odom
+    odom_duration: 0.1
+    deadband_velocity: [0.02, 0.0, 0.02]
+    velocity_timeout: 0.5
+
+local_costmap:
+  local_costmap:
+    ros__parameters:
+      update_frequency: 5.0
+      publish_frequency: 2.0
+      global_frame: odom
+      robot_base_frame: base_link
+      rolling_window: true
+      width: 8
+      height: 8
+      resolution: 0.05
+      robot_radius: 0.38
+      plugins: [obstacle_layer, inflation_layer]
+      obstacle_layer:
+        plugin: nav2_costmap_2d::ObstacleLayer
+        max_obstacle_height: 10.0
+        observation_sources: scan
+        scan: {topic: /scan, data_type: LaserScan, min_obstacle_height: -10.0, max_obstacle_height: 10.0, marking: true, clearing: true, obstacle_max_range: 4.0, raytrace_max_range: 5.0}
+      inflation_layer:
+        plugin: nav2_costmap_2d::InflationLayer
+        inflation_radius: 0.80
+        cost_scaling_factor: 3.0
+
+global_costmap:
+  global_costmap:
+    ros__parameters:
+      update_frequency: 2.0
+      publish_frequency: 1.0
+      global_frame: map
+      robot_base_frame: base_link
+      robot_radius: 0.38
+      resolution: 0.05
+      track_unknown_space: true
+      plugins: [static_layer, obstacle_layer, inflation_layer]
+      static_layer: {plugin: nav2_costmap_2d::StaticLayer, map_subscribe_transient_local: true}
+      obstacle_layer:
+        plugin: nav2_costmap_2d::ObstacleLayer
+        max_obstacle_height: 10.0
+        observation_sources: scan
+        scan: {topic: /scan, data_type: LaserScan, min_obstacle_height: -10.0, max_obstacle_height: 10.0, marking: true, clearing: true, obstacle_max_range: 4.0, raytrace_max_range: 5.0}
+      inflation_layer: {plugin: nav2_costmap_2d::InflationLayer, inflation_radius: 0.80, cost_scaling_factor: 3.0}
+
+slam_toolbox:
+  ros__parameters:
+    use_sim_time: false
+    map_frame: map
+    odom_frame: odom
+    base_frame: base_link
+    scan_topic: /scan
+    mode: mapping
+    resolution: 0.05
+    max_laser_range: 12.0
+    map_update_interval: 1.0
+    transform_publish_period: 0.02
+    minimum_time_interval: 0.3
+    # slam_toolbox ignores pure rotation, so keep the distance short.
+    minimum_travel_distance: 0.1
+    minimum_travel_heading: 0.2
+    # The launch files turn these two off when lidar_odometry supplies the pose:
+    # it already matches each scan to the whole map, and look-alike corridors
+    # only bend a map that is corrected twice.
+    use_scan_matching: true
+    do_loop_closing: true
+    # /odom already comes from scan matching, so only small corrections are real.
+    correlation_search_space_dimension: 0.3
+    loop_search_maximum_distance: 3.0
+    # A maze repeats every grid cell. Loop closure must never be able to move
+    # the map by a whole cell, so keep this well below 2 x the corridor width.
+    loop_search_space_dimension: 1.0

@@ -1,0 +1,21 @@
+# PX4 parameters for flying without GPS or compass: NAME VALUE # reason
+# Simulation applies these automatically. On the real drone set them in
+# QGroundControl, then reboot PX4.
+EKF2_GPS_CTRL 0          # never fuse GPS
+SYS_HAS_GPS 0            # do not require a GPS to arm
+EKF2_MAG_TYPE 5          # no compass: indoor steel and motors distort it
+SYS_HAS_MAG 0
+EKF2_EV_CTRL 9           # fuse horizontal position (1) and yaw (8) from odometry
+EKF2_HGT_REF 2           # height from the downward range finder, not the barometer
+EKF2_RNG_CTRL 2          # always use it
+EKF2_RNG_FOG 0
+EKF2_RNG_POS_Z 0.10      # range finder distance below the flight controller (m)
+EKF2_MIN_RNG 0.14        # what it reads when landed (m)
+COM_ARM_WO_GPS 2
+COM_OBL_RC_ACT 4         # land if the companion computer stops sending setpoints
+COM_OF_LOSS_T 1.0
+COM_LOW_BAT_ACT 2        # land on critical battery; PX4's own Return needs GPS
+NAV_DLL_ACT 0            # link loss is handled by mission_manager (fly home)
+MPC_XY_VEL_MAX 1.5
+MPC_Z_VEL_MAX_UP 0.8
+MPC_Z_VEL_MAX_DN 0.6

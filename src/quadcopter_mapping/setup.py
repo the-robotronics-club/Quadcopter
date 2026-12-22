@@ -15,7 +15,7 @@ setup(
     zip_safe=True,
     maintainer='remandey',
     maintainer_email='reman.airport@gmail.com',
-    description='TODO: Package description',
+    description='Survivor localisation and arena grid tagging',
     license='TODO: License declaration',
     extras_require={
         'test': [
@@ -24,6 +24,7 @@ setup(
     },
     entry_points={
         'console_scripts': [
+            'survivor_mapper = quadcopter_mapping.survivor_mapper:main',
         ],
     },
 )

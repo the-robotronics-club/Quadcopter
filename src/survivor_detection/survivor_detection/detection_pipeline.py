@@ -21,8 +21,9 @@ TRACK_MEMORY_FRAMES = 8
 HAZE_SKIP_THRESHOLD = 0.05
 
 
-def load_model():
-    return YOLO(MODEL_NAME, task="detect")
+def load_model(path=MODEL_NAME):
+    # Exported models (.onnx) do not say what task they are for; .pt files do.
+    return YOLO(path) if str(path).endswith(".pt") else YOLO(path, task="detect")
 
 
 def enhance_low_light(frame):
@@ -216,10 +217,27 @@ class SimpleTracker:
         return confirmed
 
 
-def process_frame(model, frame, frame_count, tracker):
-    enhanced = auto_enhance(frame)
+def torso_points(result, frame_shape, min_confidence=0.3):
+    """Return (box, torso pixel) pairs where a pose model sees the torso.
 
-    results = model(enhanced, classes=[0], conf=CONFIDENCE_THRESHOLD, imgsz=INFERENCE_SIZE,
+    Keypoint 0 of survivor_pose.pt is the torso; COCO pose models put the nose
+    there, so only single-keypoint models are used.
+    """
+    points = result.keypoints
+    if points is None or len(result.boxes) == 0 or points.data.shape[1:] != (1, 3):
+        return []
+    height, width = frame_shape[:2]
+    return [(box, (float(u), float(v)))
+            for box, ((u, v, confidence),) in zip(result.boxes.xyxy.cpu().numpy(),
+                                                  points.data.cpu().numpy())
+            if confidence > min_confidence and 2 <= u < width - 2 and 2 <= v < height - 2]
+
+
+def process_frame(model, frame, frame_count, tracker, confidence=CONFIDENCE_THRESHOLD,
+                  image_size=INFERENCE_SIZE, enhance=True):
+    enhanced = auto_enhance(frame) if enhance else frame
+
+    results = model(enhanced, classes=[0], conf=confidence, imgsz=image_size,
                      iou=NMS_IOU_THRESHOLD, verbose=False)
     raw_boxes = results[0].boxes.xyxy.cpu().numpy() if len(results[0].boxes) > 0 else []
 
@@ -227,6 +245,10 @@ def process_frame(model, frame, frame_count, tracker):
     boxes = merge_overlapping_person_boxes(plausible_boxes)
 
     tracker.update(boxes, frame_count)
+    torsos = torso_points(results[0], frame.shape)
+    for track in tracker.tracks:
+        track["torso"] = next((torso for box, torso in torsos
+                               if np.array_equal(box, track["box"])), None)
     confirmed_tracks = tracker.get_confirmed_tracks()
 
     return confirmed_tracks, enhanced

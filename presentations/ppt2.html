@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NIDAR AirMouse – Progress Review 2 – Team AeroXMD</title>
+<!--
+  NIDAR 2026-27 | AirMouse | Progress Review 2 | Team AeroXMD (N2621827), IIT Mandi
+  PHASE 2: visual design. The design system and engine live in ppt2_assets/
+  (see ppt2_assets/README.md). The Phase 1 content version is kept unchanged
+  in ppt2_phase1_content.html.
+
+  EDITING
+    - One <section class="slide"> per slide, in presentation order; data-title
+      names it (flight HUD, overview), data-section labels the chrome.
+    - Builds: data-step="k" on an element = it appears at click k (0 = on
+      entry). Children with class rv / draw / hl follow their nearest
+      data-step. <p data-only="k"> inside .takeaway = caption for click k.
+    - Zoom tour: data-cam=".zone-a | .zone-b | all" on the slide; Z toggles it.
+    - Status tags: <span class="st sim">Sim-tested</span>, or the plain
+      <span class="tag">SIM-TESTED</span> form (classified automatically).
+      Nothing in this deck is VALIDATED (the only hardware flight evidence is one outdoor Nav2 demo video).
+    - Speaker notes: <aside class="notes"> inside a slide. Press N.
+    - The internal checklist slide (class "internal") is skipped unless I is
+      pressed, and never printed. Remove it before submission.
+  SOURCES: see presentations/ppt2_content_audit.md and ppt2_progress_matrix.md.
+-->
+<link rel="stylesheet" href="ppt2_assets/css/fonts.css">
+<link rel="stylesheet" href="ppt2_assets/css/tokens.css">
+<link rel="stylesheet" href="ppt2_assets/css/base.css">
+<link rel="stylesheet" href="ppt2_assets/css/components.css">
+<link rel="stylesheet" href="ppt2_assets/css/slides.css">
+<link rel="stylesheet" href="ppt2_assets/css/chrome.css">
+<link rel="stylesheet" href="ppt2_assets/css/animations.css">
+</head>
+<body>
+<div class="deck-viewport">
+<div class="deck-stage">
+
+  <!-- Shared backdrop: dot grain, faint survey contours, corner shards -->
+  <div class="backdrop"><div class="grain"></div><svg viewBox="0 0 1920 1080" aria-hidden="true"></svg></div>
+
+<!-- =====================================================================
+     01 · COVER
+     ===================================================================== -->
+<section class="slide cover s-cover" data-title="AirMouse · Progress Review 2" data-bare>
+  <svg class="cv-shard" viewBox="0 0 420 200" aria-hidden="true"><path d="M0 0 L250 0 L0 118 Z" fill="#86cf3f" opacity=".3"/><path d="M0 0 L130 0 L0 62 Z" fill="#3a8a17" opacity=".3"/></svg>
+  <svg class="fig cv-maze" id="cv-maze" viewBox="0 0 1920 1080" role="img" aria-label="Plan view of our generated competition-size test maze, with the drone at the entry and the LiDAR scan it would see there"></svg>
+  <div class="cv-scan rv fade loop-only" style="--d:2000ms" aria-hidden="true"><i></i></div>
+  <div class="cv-drone rv down" style="--d:700ms" aria-hidden="true"><div class="cv-hover"></div></div>
+  <img class="cv-nidar rv" style="--d:80ms" src="ppt2_assets/img/nidar_logo.png" alt="NIDAR: National Innovation Challenge for Drone Application and Research">
+  <div class="cv-text">
+    <div class="eyebrow rv" style="--d:150ms">NIDAR 2026–27 · Progress Review 2</div>
+    <p class="cv-ps rv" style="--d:250ms">Problem Statement 2 · Track 1 Drone Innovation</p>
+    <h1 class="cv-title rv up-lg" style="--d:350ms">Air<span>Mouse</span></h1>
+    <p class="cv-sub rv" style="--d:600ms">Autonomous GPS-denied indoor search, mapping and survivor localisation UAV</p>
+    <p class="cv-claim rv wipe" style="--d:950ms">From concept to a complete autonomy stack in simulation</p>
+    <div class="cv-meta">
+      <div class="rv" style="--d:1150ms"><em>Team</em><b>AeroXMD</b></div>
+      <div class="rv" style="--d:1250ms"><em>Team ID</em><b>N2621827</b></div>
+      <div class="rv" style="--d:1350ms"><em>Mission</em><b>AirMouse</b></div>
+    </div>
+    <p class="cv-inst rv" style="--d:1450ms">Indian Institute of Technology Mandi · Mandi, Himachal Pradesh, India · 11 active members</p>
+  </div>
+  <p class="cv-cap tiny rv fade" style="--d:2300ms">Our generated test maze (hard level, seed 3): 15 × 15 m, 1 m corridors, nine 2 × 2 m rooms. Route and LiDAR view are illustrations, not a recorded flight.</p>
+  <aside class="notes">~0:30. One-sentence promise: "At Review 1 we had a design with TBDs. Today the full software loop
+    (GPS-free pose, live map, autonomous search, survivor tagging, return and land) runs end to end in PX4 SITL
+    + Gazebo. The airframe and sensors are not yet flight-integrated; we will be precise about that."
+    The maze in the background is the real output of our generator, not a drawing of the arena.</aside>
+</section>
+
+<!-- =====================================================================
+     02 · MISSION
+     ===================================================================== -->
+<section class="slide s-mission" data-title="Our mission" data-section="Mission">
+  <header class="hd">
+    <div class="eyebrow rv">01 · Mission</div>
+    <h2 class="title md rv" style="--i:1">Our mission: find survivors in a maze with no GPS</h2>
+  </header>
+  <svg class="fig" id="ms-maze" viewBox="0 0 1920 1080" role="img" aria-label="Plan view of our generated 15 × 15 m test maze, which models the arena described in the Mission Brief"></svg>
+  <p class="tiny rv fade" style="position:absolute;left:160px;top:874px;--d:1200ms">Our model of the arena · maze_world.py, hard level, seed 3</p>
+  <div class="ms-col">
+    <div class="facts">
+      <div class="f rv"><b>No GPS</b><span>and no network</span></div>
+      <div class="f rv" style="--i:1"><b>15 × 15 m</b><span>unknown, covered maze</span></div>
+      <div class="f mk rv" data-step="1"><b>1 m</b><span>corridors · 2 × 2 m rooms</span></div>
+      <div class="f rv" data-step="2"><b>2 ft pad</b><span>launch = entry = exit</span></div>
+      <div class="f rv" data-step="2"><b>START · ABORT</b><span>only operator inputs</span></div>
+      <div class="f rv" data-step="2"><b>≤ 30 min</b><span>flight · ≤ 10 kg</span></div>
+      <div class="f wide rv" data-step="3"><b>Up to 6 survivors</b><span>in different rooms, each reported by grid box</span></div>
+    </div>
+    <div class="ms-blk" data-step="4">
+      <h3 class="label g rv">What our drone has to do</h3>
+      <div class="caps">
+        <div class="rv" style="--i:1"><span class="badge sm">1</span>Know where it is without GPS</div>
+        <div class="rv" style="--i:2"><span class="badge sm">2</span>Map the maze live</div>
+        <div class="rv" style="--i:3"><span class="badge sm">3</span>Search and return on its own</div>
+        <div class="rv" style="--i:4"><span class="badge sm">4</span>Detect survivors, tag the grid box</div>
+        <div class="rv" style="--i:5"><span class="badge sm">5</span>Show it all at the ground station</div>
+        <div class="rv" style="--i:6"><span class="badge sm">6</span>Fail safe on its own</div>
+      </div>
+    </div>
+    <div class="ms-blk" data-step="5">
+      <h3 class="label g rv">Status tags in this deck</h3>
+      <div class="legend rv">
+        <span class="st prop">Proposed</span><span class="st des">Designed</span><span class="st dev">In development</span>
+        <span class="st impl">Implemented</span><span class="st sim">Sim-tested</span><span class="st val">Validated</span>
+      </div>
+    </div>
+  </div>
+  <div class="takeaway">
+    <p data-only="0">An unknown, covered maze. No GPS, no network.</p>
+    <p data-only="1">Corridors as narrow as 1 m: tight space for a drone.</p>
+    <p data-only="2">One pad to launch, enter and exit. We may only press START or ABORT.</p>
+    <p data-only="3">Up to six survivors, each to be found and placed on the arena grid.</p>
+    <p data-only="4">Six things our drone has to do on its own.</p>
+    <p data-only="5" class="warn">Today: the full stack is <b>SIM-TESTED</b>; the custom airframe is in development; nothing is <b class="o">VALIDATED</b> yet.</p>
+  </div>
+  <aside class="notes">Brief details not on the slide: simulated structural collapse, rescuers cannot enter; ceiling clearance ≥ 8 ft;
+    launch square 2 ft × 2 ft; operator inputs are START and ABORT / E-STOP only; failsafes required for battery, link loss,
+    geofence, abort and recall.
+    Status tags: same discipline as Review 1 (BRIEF / PROPOSED / REPO / TBD), refined into maturity levels:
+    Proposed = intent or selection, no design or code · Designed = specified, not coded · In development = partially coded or
+    stand-alone only · Implemented = in the repo and wired into the launch · Sim-tested = exercised in the full PX4 SITL +
+    Gazebo mission · Validated = shown on real hardware with recorded evidence (nothing yet).
+    Clicks: 1 corridors and rooms · 2 pad, operator inputs, limits · 3 survivors · 4 what the drone must do · 5 status tags.</aside>
+</section>
+
+<!-- =====================================================================
+     03 · REVIEW 1 BASELINE
+     ===================================================================== -->
+<section class="slide s-base" data-title="Review 1 baseline" data-section="Baseline">
+  <header class="hd">
+    <div class="eyebrow rv">02 · Baseline · Review 1</div>
+    <h2 class="title rv" style="--i:1">What we proposed, and what we left open</h2>
+  </header>
+  <svg class="fig" id="bl-arrows" viewBox="0 0 1920 1080" aria-hidden="true"></svg>
+
+  <div class="bl r1 card rv" style="left:120px;--d:150ms">
+    <h3><span class="badge sm">1</span>Sense</h3>
+    <p>YDLIDAR G2 (2D scans) + RGB camera; aiding sensors (height, odometry) <b class="tbdw hl" data-step="1">TBD</b></p>
+    <div class="tags"><span class="st prop">Proposed</span></div>
+  </div>
+  <div class="bl r1 card rv" style="left:464px;--d:250ms">
+    <i class="ring rv fade" data-step="1"></i>
+    <h3><span class="badge sm">2</span>Estimate</h3>
+    <p>“Odometry + TF source: <b class="tbdw hl" data-step="1">TBD</b>”; fusion with PX4 an <b class="tbdw hl" data-step="1">open interface</b></p>
+    <div class="tags"><span class="st tbd rv pop" data-step="1">TBD</span></div>
+  </div>
+  <div class="bl r1 card rv" style="left:808px;--d:350ms">
+    <h3><span class="badge sm">3</span>Map</h3>
+    <p><code>slam_toolbox</code> 2D occupancy grid</p>
+    <div class="tags"><span class="st prop">Proposed</span></div>
+  </div>
+  <div class="bl r1 card rv" style="left:1152px;--d:450ms">
+    <i class="ring rv fade" data-step="1"></i>
+    <h3><span class="badge sm">4</span>Decide</h3>
+    <p><code>explore_lite</code> frontier goals; navigation stack <b class="tbdw hl" data-step="1">TBD</b></p>
+    <div class="tags"><span class="st prop">Proposed</span><span class="st tbd rv pop" data-step="1">TBD</span></div>
+  </div>
+  <div class="bl r1 card rv" style="left:1496px;--d:550ms">
+    <i class="ring rv fade" data-step="1"></i>
+    <h3><span class="badge sm">5</span>Act</h3>
+    <p>Control interface to PX4: <b class="tbdw hl" data-step="1">TBD</b></p>
+    <div class="tags"><span class="st tbd rv pop" data-step="1">TBD</span></div>
+  </div>
+
+  <div class="bl r2 card rv" data-step="2" style="left:120px">
+    <i class="ring rv fade" style="--d:600ms"></i>
+    <h3>Airframe</h3>
+    <p>Team-assembled F450 frame; guards, motors, battery, mass budget <b class="tbdw hl">TBD</b></p>
+    <div class="tags"><span class="st prop">Proposed</span><span class="st tbd">TBD</span></div>
+  </div>
+  <div class="bl r2 card rv" data-step="2" style="left:545px;--i:1">
+    <i class="ring rv fade" style="--d:700ms"></i>
+    <h3>Survivors</h3>
+    <p>Detector model <b class="tbdw hl">TBD</b>; detection-to-grid transform <b class="tbdw hl">TBD</b> (monocular gives bearing, not range); “tag only when the cell is unambiguous”</p>
+    <div class="tags"><span class="st prop">Proposed</span><span class="st tbd">TBD</span></div>
+  </div>
+  <div class="bl r2 card rv" data-step="2" style="left:970px;--i:2">
+    <h3>GCS</h3>
+    <p>UI mock-up only; link hardware <b class="tbdw hl">TBD</b></p>
+    <div class="tags"><span class="st prop">Proposed</span></div>
+  </div>
+  <div class="bl r2 card rv" data-step="2" style="left:1395px;--i:3">
+    <h3>Safety</h3>
+    <p>Five failsafes with thresholds <b class="tbdw hl">TBD</b>; abort vs. E-stop distinction</p>
+    <div class="tags"><span class="st prop">Proposed</span></div>
+  </div>
+
+  <div class="ev card tint rv" data-step="3">
+    <span class="label g">Evidence · M0 baseline</span>
+    <p>Club repo: PX4 ↔ ROS 2 bridge docs, keyboard teleop, SITL workflow. Prototype-evidence slots were empty placeholders.</p>
+  </div>
+
+  <div class="takeaway">
+    <p data-only="0">Review 1: one onboard loop, sense → act, with selected parts. Nothing integrated or flown.</p>
+    <p data-only="1" class="warn">Explicitly open: odometry source and PX4 fusion, navigation stack, PX4 control interface.</p>
+    <p data-only="2" class="warn">Around the loop: airframe, survivor tagging, GCS link and failsafe thresholds were open too.</p>
+    <p data-only="3">This is the yardstick: which TBDs did we close, how, and with what evidence?</p>
+  </div>
+  <aside class="notes">This is the yardstick. Every later slide answers: which of these TBDs did we close, how, and with what evidence?
+    Review 1 presented one onboard loop, sense → estimate → map → decide → act, with selected components and explicitly
+    unresolved interfaces. Nothing was integrated or flown.
+    Clicks: 1 the open interfaces turn orange · 2 airframe, survivors, GCS, safety · 3 evidence at M0.</aside>
+</section>
+
+<!-- =====================================================================
+     04 · PROGRESS SINCE REVIEW 1
+     ===================================================================== -->
+<section class="slide s-c s-prog" data-title="Progress since Review 1" data-section="Progress">
+  <header class="hd">
+    <div class="eyebrow rv">03 · Progress</div>
+    <h2 class="title md rv" style="--i:1">Every software TBD from Review 1 now runs</h2>
+  </header>
+  <div class="sc">
+    <div class="cards" style="--n:3">
+      <div class="rv up" style="--i:2"><div class="t">Odometry</div><div class="b">LiDAR ICP, fused in PX4 EKF2</div><span class="st sim">Sim-tested</span></div><div class="rv up" style="--i:3"><div class="t">Navigation</div><div class="b">Nav2: A* planner, MPPI control</div><span class="st sim">Sim-tested</span></div><div class="rv up" style="--i:4"><div class="t">PX4 link</div><div class="b">nav2_px4_bridge, 20 Hz</div><span class="st sim">Sim-tested</span></div><div class="rv up" style="--i:5"><div class="t">Exploration</div><div class="b">Our camera-coverage planner</div><span class="st sim">Sim-tested</span></div><div class="rv up" style="--i:6"><div class="t">Detection → grid</div><div class="b">Depth + TF → grid box</div><span class="st sim">Sim-tested</span></div><div class="rv up" style="--i:7"><div class="t">Mission</div><div class="b">State machine + four buttons</div><span class="st sim">Sim-tested</span></div><div class="rv up" style="--i:8"><div class="t">Failsafes</div><div class="b">All five from the Brief</div><span class="st sim">Sim-tested</span></div><div class="rv up" style="--i:9"><div class="t">Ground station</div><div class="b">RViz: map, camera, health</div><span class="st sim">Sim-tested</span></div><div class="rv up" style="--i:10"><div class="t">Simulation</div><div class="b">PX4 ↔ Gazebo, 15 × 15 m maze</div><span class="st impl">Implemented</span></div>
+    </div>
+    <div class="kp rv up" data-step="1" style="--n:4;margin-top:24px">
+      <div><div class="v">~4,500</div><div class="k">lines added (commit afbade4)</div></div>
+      <div><div class="v">6</div><div class="k">ROS 2 packages added or extended</div></div>
+      <div><div class="v">29</div><div class="k">unit tests on the core algorithms</div></div>
+      <div class="g"><div class="v">1</div><div class="k">recorded full mission · <a href="https://youtu.be/QCpkPOnU6uw">youtu.be/QCpkPOnU6uw</a></div></div>
+    </div>
+  </div>
+  <div class="takeaway">
+    <p data-only="0">Since Review 1, every software TBD has working code, run in the full simulated mission.</p>
+    <p data-only="1" class="warn">What is left is hardware: our next phase is validation in flight.</p>
+  </div>
+  <aside class="notes">~0:45. Review 1 left odometry, navigation, the PX4 interface, exploration, detection-to-grid, mission manager,
+    failsafe thresholds and the GCS as TBD or mock-up. Each now has code that runs in the full PX4 SITL + Gazebo mission.
+    explore_lite was replaced by our own camera-coverage planner (slide 11). Operator inputs: START / RECALL / ABORT / CUT MOTORS.
+    Evidence: commit afbade4 (20 Dec 2026), 54 files, ~4,500 inserted lines, 6 packages; further tuning still uncommitted.
+    29 functional unit tests (exploration, failsafes, health, grid labels, scan matching, frame conversion, maze generation);
+    pass status was not re-run for this deck. Still open: only one outdoor hardware demo (Nav2 goals), no indoor or GPS-free hardware flight; guards, mass budget, footprint measurement;
+    companion computer and link hardware; detector on real people; real-world metrics.</aside>
+</section>
+
+
+<!-- =====================================================================
+     05 · HARDWARE DEVELOPMENT
+     ===================================================================== -->
+<section class="slide s-c s-hw" data-title="Hardware development" data-section="Hardware">
+  <header class="hd">
+    <div class="eyebrow rv">04 · Hardware</div>
+    <h2 class="title md rv" style="--i:1">Hardware: we are moving to a custom-made frame</h2>
+  </header>
+  <div class="sc row">
+    <div class="col" style="width:880px">
+      <div class="rv up"><span class="label g">Custom frame · screenshots to follow</span>
+        <div class="ph-row big"><figure class="ph"><img src="ppt2_assets/img/custom_frame_1.png" alt="Custom-made frame, view 1" onerror="this.remove()">
+          <figcaption><b>Custom frame · screenshot 1</b>To be attached</figcaption></figure><figure class="ph"><img src="ppt2_assets/img/custom_frame_2.png" alt="Custom-made frame, view 2" onerror="this.remove()">
+          <figcaption><b>Custom frame · screenshot 2</b>To be attached</figcaption></figure></div></div>
+      <div class="row rv up" data-step="1" style="gap:20px">
+        <figure class="shot2 " style="width:430px;height:300px;"><img src="ppt2_assets/img/gz_drone_corridor_top.png" alt="Gazebo · compact sim design, 1 m corridor"><figcaption><b>Gazebo</b> · compact sim design, 1 m corridor</figcaption></figure>
+        <div class="kp" style="--n:1;flex:1">
+          <div class="o"><div class="v">0.75<small> m</small></div><div class="k">X500 tip to tip: ~0.1 m spare each side</div></div>
+          <div class="g"><div class="v">0.41<small> m</small></div><div class="k">our compact design, simulation only</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="col" style="flex:1">
+      <div class="rv up" style="--i:1"><span class="label g">Parts and status</span>
+      <table class="tbl lg"><tr><th>Part</th><th>Status</th></tr><tr><td>Custom-made frame</td><td><span class="st dev">In development</span> <span class="tag confirm">CONFIRM</span></td></tr><tr><td>Flight controller · PX4</td><td><span class="st sim">Sim-tested</span> <small>params</small></td></tr><tr><td>2D LiDAR · YDLIDAR G2</td><td><span class="st prop">Proposed</span> <span class="tag confirm">BENCH?</span></td></tr><tr><td>Range finder <small>new</small></td><td><span class="st des">Designed</span></td></tr><tr><td>RGB-D camera <small>new</small></td><td><span class="st des">Designed</span></td></tr><tr><td>Companion computer</td><td><span class="st prop">Proposed</span></td></tr><tr><td>Propeller guards</td><td><span class="st prop">Proposed</span></td></tr><tr><td>Local radio link</td><td><span class="st prop">Proposed</span></td></tr></table></div>
+    </div>
+  </div>
+  <div class="takeaway">
+    <p data-only="0">We are replacing the bench F450 with a custom-made frame; its screenshots follow.</p>
+    <p data-only="1" class="warn">The footprint drives the design: an X500 leaves only ~0.1 m each side in a 1 m corridor.</p>
+  </div>
+  <aside class="notes">Be explicit: the bench F450 is real (assembled 24 Aug 2026: frame, motors, ESCs, propellers, RC; no guards) but is being replaced by a custom-made frame. State the custom frame's status exactly (CAD only or
+    fabricated?) once the hardware team confirms it; which F450 parts carry over is also to confirm.
+    Footprint: in the 1 m-corridor simulation the X500 spans ~0.75 m across its propeller tips, ~0.1 m spare each side before
+    guards. Review 1's F450 envelope check (derived, not measured) left ~19 mm of guard wall inside the 0.61 m launch square.
+    We modelled a compact 0.41 m airframe with ducted 6-inch propellers and tuned PX4 for it (rotor geometry, rate gains, hover
+    thrust): SIM-TESTED concept only; its mass, thrust and endurance are simulation parameters, not measurements.
+    Parts: PX4 on a Pixhawk 6C per repo docs; GPS-denied parameter set px4_gps_denied.params. Companion computer: Jetson Orin
+    Nano in repo docs, not selected for the competition. LiDAR: YDLIDAR G2 selected; bench runs to confirm. New requirements
+    since Review 1: downward range finder (EKF2_HGT_REF=2) and RGB-D camera (OAK-D Lite model in sim), parts not chosen.
+    Flight so far: one outdoor Nav2 demo on our drone (next slide); which frame flew is to confirm.
+    Remaining: finish the custom frame; design guards; measure guarded footprint against 0.61 m; mass and power budget;
+    mount LiDAR, range finder, RGB-D camera and publish their TFs; bench-test PX4 with external vision before tethered flight.
+    Screenshots: save as ppt2_assets/img/custom_frame_1.png and custom_frame_2.png; they replace the placeholders.</aside>
+</section>
+
+<section class="slide s-c s-hwdemo" data-title="Hardware flight demo" data-section="Hardware">
+  <header class="hd">
+    <div class="eyebrow rv">04 · Hardware · flight demo</div>
+    <h2 class="title md rv" style="--i:1">Our drone, flying to Nav2 goals outdoors</h2>
+  </header>
+  <div class="sc row" style="gap:48px">
+    <figure class="vid rv up">
+      <video src="ppt2_assets/video/hw_demo_outdoor.mp4" poster="ppt2_assets/img/hw_demo_poster.jpg" controls preload="metadata" playsinline
+        aria-label="Outdoor flight video: our drone, left, and its live RViz map with Nav2 goals, right"></video>
+      <figcaption><b>Real flight</b> · outdoors, at night · 25 s · <a href="https://www.youtube.com/watch?v=y1GYuHiDs4U">youtube.com/watch?v=y1GYuHiDs4U</a></figcaption>
+    </figure>
+    <div class="col" style="flex:1">
+      <span class="label g rv">What you are seeing</span>
+      <ul class="pts">
+        <li class="rv" style="--i:1"><b>Left:</b> our drone in flight, filmed from the ground</li>
+        <li class="rv" style="--i:2"><b>Right:</b> its live 2D map in RViz, with Nav2 costmaps</li>
+        <li class="rv" style="--i:3">We send <b>Nav2 goals</b>; the drone plans and flies to each one</li>
+      </ul>
+      <div class="callout rv up" data-step="1"><b>Not shown yet on hardware:</b> indoor, GPS-free flight; the maze; the full mission.</div>
+    </div>
+  </div>
+  <div class="takeaway">
+    <p data-only="0">Our first flight on real hardware: Nav2 goals, flown outdoors, with the map building live.</p>
+    <p data-only="1" class="warn">A simple outdoor test; indoor GPS-free flight on the custom frame comes next.</p>
+  </div>
+  <aside class="notes">~0:40. Press play on the video (click it or the play button; Space plays or pauses while it has focus,
+    arrow keys still change slides). Team-provided video, uploaded to YouTube on 21 Nov 2026, titled "Real-Time Autonomous
+    Outdoor Drone Exploration &amp; Mapping | ROS 2 + Explore Lite"; 25 s, split screen. Left: phone footage of our drone at
+    night among trees. Right: RViz with a 2D occupancy map and Nav2 costmaps, goal arrows in red. Team description: Nav2 goals
+    sent to the drone outdoors. To confirm before presenting: which frame flew (it carries propeller guards; F450?), how the
+    pose was estimated outdoors (GPS or LiDAR), which sensor built the map, whether goals came from Explore Lite (as the
+    video title says) or were sent by hand, and whether a safety pilot was ready to take over. Do not claim GPS-free or
+    indoor flight from this video. The embedded copy is a 720p re-encode of the YouTube upload.</aside>
+</section>
+
+
+
+<!-- =====================================================================
+     06 · ARCHITECTURE (hero)
+     ===================================================================== -->
+<section class="slide s-arch" data-title="System architecture" data-section="Architecture" data-cap-exact
+         data-cam=".cz-a | .cz-b | .cz-c | all">
+  <header class="hd">
+    <div class="eyebrow rv">05 · Architecture now</div>
+    <h2 class="title md rv" style="--i:1">Every Review 1 “TBD” box is now a concrete node</h2>
+  </header>
+  <svg class="fig cam-keep" id="arch" viewBox="0 0 1920 1080" role="img" aria-label="System architecture: onboard sensors feed ROS 2 nodes on the companion computer, which exchange odometry, setpoints and commands with PX4; a ground station shows the mission over a local link"></svg>
+  <div class="camzone cz-a" style="left:100px;top:214px;width:1000px;height:290px"></div>
+  <div class="camzone cz-b" style="left:1130px;top:214px;width:700px;height:490px"></div>
+  <div class="camzone cz-c" style="left:100px;top:500px;width:1060px;height:380px"></div>
+  <div class="takeaway">
+    <p data-only="0">Review 1’s loop of TBD boxes, now drawn as the concrete nodes that run today.</p>
+    <p data-only="1">Onboard sensing: 2D LiDAR, range finder, RGB and depth. VIO is a hook only, no node.</p>
+    <p data-only="2">PX4 stays the state estimator: our LiDAR odometry enters EKF2 as external vision.</p>
+    <p data-only="3">Nav2 plans on the live map; <b>nav2_px4_bridge</b> is the only setpoint publisher.</p>
+    <p data-only="4">Detections become map points via depth + TF. Only mission_manager arms or changes mode.</p>
+    <p data-only="5" class="warn">mission.launch.py runs onboard, ground_station.launch.py on the GCS; the link is <b class="o">TBD</b>.</p>
+    <p data-only="6">In SITL, px4_ignition_bridge stands in for sensors and motors. On hardware: an outdoor Nav2 demo so far.</p>
+    <p data-only="7">Sensing → pose: ICP scan-to-map turns <b>/scan</b> into a GPS-free planar pose.</p>
+    <p data-only="8">The PX4 boundary: one setpoint publisher in, PX4’s fused estimate out as /odom, TF.</p>
+    <p data-only="9">Survivors: image → detection → depth + TF → map → grid box → ground station.</p>
+    <p data-only="10">One estimator (PX4), one setpoint publisher, one mission authority.</p>
+  </div>
+  <aside class="notes">Walk left to right. Emphasise the estimator decision: we did not build a second estimator in ROS; PX4 fuses our
+    LiDAR pose with its IMU, so attitude control and failsafes keep one source of truth. This answers Review 1's open
+    "odometry ↔ PX4" interface. Swappable odometry: <code>odometry:=external</code> accepts a VIO topic instead of LiDAR
+    odometry (hook only; no VIO node exists). On hardware, the stack needs <code>/scan</code>, <code>/camera/image_raw</code>,
+    <code>/depth_camera</code> and static TFs: DESIGNED, not yet run indoors. Only hardware flight so far: the outdoor Nav2 demo (previous slide).
+    Clicks: 1 sensors · 2 localisation · 3 map, plan, control · 4 survivors and mission · 5 link and GCS · 6 simulation vs hardware.
+    Then the zoom tour: sensing → pose, PX4 boundary, survivors → GCS, all (Z switches the tour off).</aside>
+</section>
+
+<!-- =====================================================================
+     07 · SOFTWARE MODULES
+     ===================================================================== -->
+<section class="slide s-c s-sw" data-title="Software modules" data-section="Software">
+  <header class="hd">
+    <div class="eyebrow rv">06 · Software</div>
+    <h2 class="title md rv" style="--i:1">Our ROS 2 software, module by module</h2>
+  </header>
+  <div class="sc">
+    <div class="cards sw" style="--n:4"><div class="rv up" style="--i:2"><div class="t">lidar_odometry</div><div class="b"></div><div class="s">GPS-free planar pose</div><span class="st sim">Sim-tested</span></div><div class="rv up" style="--i:3"><div class="t">external_odometry_bridge</div><div class="b"></div><div class="s">our pose into PX4</div><span class="st sim">Sim-tested</span></div><div class="rv up" style="--i:4"><div class="t">nav2_px4_bridge</div><div class="b"></div><div class="s">Nav2 ↔ PX4 offboard</div><span class="st sim">Sim-tested</span></div><div class="rv up" style="--i:5"><div class="t">slam_toolbox + Nav2</div><div class="b"></div><div class="s">map, plan, control (configured)</div><span class="st sim">Sim-tested</span></div><div class="rv up" style="--i:2"><div class="t">detection_node</div><div class="b"></div><div class="s">person detection, tracking</div><span class="st sim">Sim-tested</span></div><div class="rv up" style="--i:3"><div class="t">survivor_mapper</div><div class="b"></div><div class="s">3D position, grid box</div><span class="st sim">Sim-tested</span></div><div class="rv up" style="--i:4"><div class="t">mission_manager</div><div class="b"></div><div class="s">state machine, search, failsafes</div><span class="st sim">Sim-tested</span></div><div class="rv up" style="--i:5"><div class="t">health + GCS panels</div><div class="b"></div><div class="s">checks, plots, buttons</div><span class="st sim">Sim-tested</span></div><div class="rv up" style="--i:2"><div class="t">px4_ignition_bridge</div><div class="b"></div><div class="s">PX4 ↔ Gazebo (C++)</div><span class="st impl">Implemented</span></div><div class="rv up" style="--i:3"><div class="t">maze_world</div><div class="b"></div><div class="s">seeded test mazes</div><span class="st impl">Implemented</span></div><div class="rv up" style="--i:4"><div class="t">studies</div><div class="b"></div><div class="s">maze solving, webcam detector, segmentation</div><span class="st dev">In development</span></div><div class="rv up g" data-step="1"><div class="t">unit tests</div><div class="b"></div><div class="s">core algorithms, no ROS inside</div><span class="st impl">29 tests</span></div></div>
+  </div>
+  <div class="takeaway">
+    <p data-only="0">Eight modules run in the full simulated mission; two more build the simulation.</p>
+    <p data-only="1">Core algorithms are plain Python, so we unit-test them; ROS nodes are thin wrappers.</p>
+  </div>
+  <aside class="notes">Interfaces (from the Phase 1 table): lidar_odometry /scan → /lidar/odometry; external_odometry_bridge Odometry (FLU) →
+    VehicleOdometry (FRD), validates jumps and signals resets; nav2_px4_bridge /cmd_vel + altitude → TrajectorySetpoint at 20 Hz,
+    publishes /odom + TF; slam_toolbox + Nav2 /scan, TF → /map, /cmd_vel; detection_node image → boxes, torso point, annotated
+    image; survivor_mapper detections, depth, TF → /survivors + markers; mission_manager map, pose, PX4 status, commands →
+    Nav2 goals, PX4 commands; health_monitor, health_panel, mission_display → /diagnostics, panel image, RViz markers.
+    px4_ignition_bridge: unmodified PX4 SITL ↔ Gazebo Fortress via MAVLink HIL (IMU, baro, range ↔ actuators).
+    maze_world, worlds/ floorplan generator: seed + difficulty → SDF world + survivor list.
+    Studies (IN DEVELOPMENT, not in the mission launch): maze_solving, cv-human-detection (YOLOv8 webcam), quadcopter_perception
+    (segmentation). 29 unit tests; pass status not re-run for this deck.</aside>
+</section>
+
+<!-- =====================================================================
+     08 · LOCALISATION AND STATE ESTIMATION
+     ===================================================================== -->
+<section class="slide s-c s-loc" data-title="Localisation and state estimation" data-section="Localisation">
+  <header class="hd">
+    <div class="eyebrow rv">07 · Localisation</div>
+    <h2 class="title md rv" style="--i:1">Position without GPS: LiDAR matched to our own map</h2>
+  </header>
+  <div class="sc">
+    <div class="flow rv up">
+      <div class="ch">2D LiDAR<small>/scan · 10 Hz</small></div><div class="ar">→</div>
+      <div class="ch g">lidar_odometry<small>each scan vs. the map, not the last scan</small></div><div class="ar">→</div>
+      <div class="ch">odometry bridge<small>checks jumps, flags resets</small></div><div class="ar">→</div>
+      <div class="ch k">PX4 EKF2<small>fuses IMU + range-finder height</small></div><div class="ar">→</div>
+      <div class="ch">/odom, TF<small>to Nav2 and the mission</small></div>
+    </div>
+    <div class="row" style="margin-top:30px">
+      <figure class="shot2 rv up" data-step="1" style="width:520px;height:500px;"><img src="ppt2_assets/img/rv_map_0104.png" alt="RViz · 1:04 · LiDAR scan (red) on the map"><figcaption><b>RViz</b> · 1:04 · LiDAR scan (red) on the map</figcaption></figure>
+      <div class="col" style="flex:1">
+        <div class="rv up" data-step="1"><span class="label g">PX4 set up for indoor flight</span>
+        <div class="kp sm" style="--n:2">
+          <div><div class="v">No GPS</div><div class="k">EKF2_GPS_CTRL = 0</div></div>
+          <div><div class="v">No compass</div><div class="k">EKF2_MAG_TYPE = 5</div></div>
+          <div class="g"><div class="v">Our pose + yaw</div><div class="k">EKF2_EV_CTRL = 9</div></div>
+          <div class="g"><div class="v">Range-finder height</div><div class="k">EKF2_HGT_REF = 2</div></div>
+        </div></div>
+        <div class="callout rv up" data-step="2"><b>Not yet measured:</b> drift over a 30-minute flight. Not yet flown indoors on hardware.</div>
+      </div>
+    </div>
+  </div>
+  <div class="takeaway">
+    <p data-only="0">Each scan is matched to the map we have built, so drift stays bounded.</p>
+    <p data-only="1">PX4 stays the only estimator: it fuses our LiDAR pose with its own IMU.</p>
+    <p data-only="2" class="warn">Sim-tested only: drift over a full flight is not yet measured.</p>
+  </div>
+  <aside class="notes">Review 1 left the odometry source TBD and noted slam_toolbox alone is not aerial state estimation.
+    scan_matcher.py: point-to-line ICP, 20 Gauss-Newton iterations, shrinking match radius, robust weights
+    w = 1 / max(1, |r| / 0.03 m), weak constant-velocity motion prior (matters only in featureless corridors).
+    Per-beam normals; matches whose normals differ by > ~37° are rejected (keeps both faces of a thin wall apart).
+    Keyframe every 0.3 m or 0.25 rad; map capped at 40,000 points. Match rejected if < 50 % inliers: nothing is published,
+    so PX4 sees the loss and the 1 s failsafe lands rather than flying on an invented pose.
+    Fusion: EKF2_GPS_CTRL 0, EKF2_MAG_TYPE 5, EKF2_EV_CTRL 9, EKF2_HGT_REF 2, COM_ARM_WO_GPS 2; arbitrary-heading FRD frame;
+    jumps > 0.5 m signalled as resets; covariance passed through, height variance high.
+    Result: holds pose through full simulated missions; unit test tracks a flight through a maze and rejects an unrelated scan.
+    Not measured: drift over 30 min, error against ground truth. Assumes near-level flight. VIO / optical flow / stereo: input
+    hook only (odometry:=external), no implementation.</aside>
+</section>
+
+<!-- =====================================================================
+     09 · PERCEPTION AND MAPPING
+     ===================================================================== -->
+<section class="slide s-c s-map" data-title="Perception and mapping" data-section="Perception">
+  <header class="hd">
+    <div class="eyebrow rv">08 · Perception and mapping</div>
+    <h2 class="title md rv" style="--i:1">The map builds itself as we fly</h2>
+  </header>
+  <div class="sc">
+    <div class="row" style="gap:20px"><figure class="shot2 rv up" style="width:405px;height:405px;--i:2"><img src="ppt2_assets/img/rv_map_0023.png" alt="0:21 · 33 % searched"><figcaption><b>0:21</b> · 33 % searched</figcaption></figure><figure class="shot2 rv up" style="width:405px;height:405px;--i:3"><img src="ppt2_assets/img/rv_map_0104.png" alt="1:04 · 63 % searched"><figcaption><b>1:04</b> · 63 % searched</figcaption></figure><figure class="shot2 rv up" style="width:405px;height:405px;--i:4"><img src="ppt2_assets/img/rv_map_0355.png" alt="3:55 · 74 % searched"><figcaption><b>3:55</b> · 74 % searched</figcaption></figure><figure class="shot2 rv up" style="width:405px;height:405px;--i:5"><img src="ppt2_assets/img/rv_map_0816.png" alt="8:16 · 89 % searched"><figcaption><b>8:16</b> · 89 % searched</figcaption></figure></div>
+    <div class="row" style="margin-top:26px;align-items:stretch">
+      <div class="kp rv up" data-step="1" style="--n:3;width:1100px">
+        <div><div class="v">10<small> Hz</small></div><div class="k">2D LiDAR, 720 beams, 12 m</div></div>
+        <div><div class="v">5<small> cm</small></div><div class="k">map cells, streamed live</div></div>
+        <div><div class="v">RGB-D</div><div class="k">colour to detect, depth to range</div></div>
+      </div>
+      <div class="callout g rv up" data-step="2" style="flex:1"><b>Fixed:</b> a 6° map bend in 1 m corridors. With our odometry, SLAM now only draws.</div>
+    </div>
+  </div>
+  <div class="takeaway">
+    <p data-only="0">Real RViz frames from one simulated flight: the map grows as the drone searches.</p>
+    <p data-only="1">LiDAR draws the map; the depth camera ranges the survivors.</p>
+    <p data-only="2">Double correction bent the map; letting SLAM only draw removed the bend.</p>
+  </div>
+  <aside class="notes">Simulated 2D LiDAR: 720 beams, 10 Hz, 0.10–0.15 m to 12 m, optional Gaussian noise σ = 12 mm. slam_toolbox (online
+    async) draws a 5 cm occupancy grid published as /map during flight. Nav2 local (8 × 8 m rolling) and global costmaps from
+    /scan, 0.8 m inflation. Map anchored to the take-off pose; grid: columns A, B, C… left to right, rows 1, 2, 3… away from
+    the entry. Finding: with slam_toolbox's own scan matching on top of our LiDAR odometry the map bent ~6° in 1 m corridors
+    (look-alike corridors corrected twice). Now SLAM only draws; matching and loop closure come back automatically with a
+    drifting VIO; loop-closure search capped at 1.0 m. Camera: simulated RGB-D (OAK-D Lite model); optional
+    depthimage_to_laserscan path (off); CLAHE low-light + dark-channel dehazing (switchable). Status: depth for survivor range
+    SIM-TESTED; depth as obstacle scan IMPLEMENTED (unused); stereo/visual odometry PROPOSED (hook); real camera PROPOSED;
+    YOLOv8-seg webcam experiment IN DEVELOPMENT. Not yet: room/corridor labelling, map accuracy vs. ground truth, real-LiDAR
+    behaviour on arena panels. Frames: run of 22 Dec 2026, RViz view zoom changes between frames.</aside>
+</section>
+
+<!-- =====================================================================
+     10 · NAVIGATION AND EXPLORATION
+     ===================================================================== -->
+<section class="slide s-c s-nav" data-title="Navigation and exploration" data-section="Navigation">
+  <header class="hd">
+    <div class="eyebrow rv">09 · Exploration</div>
+    <h2 class="title md rv" style="--i:1">We search until the camera has seen every place</h2>
+  </header>
+  <div class="sc row">
+    <figure class="shot2 rv up" style="width:580px;height:580px;"><img src="ppt2_assets/img/gz_maze_top.png" alt="Gazebo · the maze, seed 3"><figcaption><b>Gazebo</b> · the maze, seed 3</figcaption></figure>
+    <figure class="shot2 rv up" style="width:580px;height:580px;--i:1"><img src="ppt2_assets/img/rv_map_0816_zoom.png" alt="RViz · path flown by itself, 8:16"><figcaption><b>RViz</b> · path flown by itself, 8:16</figcaption></figure>
+    <div class="col" style="flex:1">
+      <ul class="pts" data-step="1">
+        <li class="rv">Target: any place the <b>camera</b> has not yet seen</li>
+        <li class="rv" style="--i:1">Seen = <b>6 frames</b>, long enough to detect</li>
+        <li class="rv" style="--i:2">Nav2 <b>A*</b> + <b>MPPI</b>: slides sideways in 1 m corridors</li>
+        <li class="rv" style="--i:3">Nothing left: <b>return</b> and land</li>
+      </ul>
+      <div class="callout g rv up" data-step="2"><b>Fixed:</b> 0.6 s control lag. We now send PX4 acceleration too.</div>
+    </div>
+  </div>
+  <div class="takeaway">
+    <p data-only="0">Left: the maze in Gazebo. Right: the path our drone chose itself, 89 % searched at 8:16.</p>
+    <p data-only="1">LiDAR frontiers close too early; we search by what the camera has seen.</p>
+    <p data-only="2" class="warn">One run so far: coverage-versus-time statistics over many seeds come next.</p>
+  </div>
+  <aside class="notes">Problem: frontier exploration (explore_lite, proposed in Review 1) stops when the LiDAR map has no frontiers, but the
+    LiDAR sees into rooms the camera never looked into, so the search ends early and misses survivors.
+    explorer.py: target = any free cell the camera has not properly seen, or a frontier with unknown space. Resample the map to a
+    fixed 5 cm grid; ray-cast the camera frustum (1.0 rad FOV, 0.6 m (0.8 m compact) to 3 m); a cell counts as seen after
+    6 frames. Reachability by distance transform (clearance ≥ radius + margin) and Dijkstra from the drone. Cluster targets,
+    choose a viewpoint minimising travel + clearance penalty − √area bonus. Unreachable targets retried only after progress.
+    Nothing left → RETURN and land. Unit-tested: every room covered, glimpse ≠ seen, never plans outside the arena.
+    Nav2 NavigateToPose: NavFn A* (unknown allowed), MPPI omnidirectional (car-like steering stopped and reversed at every wall
+    end). Limits 0.9 m/s forward, 0.5 m/s lateral, 1.5 rad/s yaw; altitude 1.2 m. nav2_px4_bridge: body velocity → NED, 20 Hz,
+    0.5 s timeout → hover. Lag: velocity-only setpoints trailed by ~0.6 s (~0.4 m); fix: acceleration feed-forward (≤ 2.5 m/s²,
+    smoothed); re-measure on hardware. Study: maze_solving offline room DFS reached every room in 40/40 seeds, mean 1.64× the
+    optimal path (worst 7.29×); grid-frontier variant has a documented bug; not used in flight code.
+    Images: Gazebo top view from a second run (same maze, seed 3); RViz map from the 22 Dec run at 8:16.</aside>
+</section>
+
+<!-- =====================================================================
+     11 · SURVIVOR DETECTION AND LOCALISATION
+     ===================================================================== -->
+<section class="slide s-c s-surv" data-title="Survivor detection and localisation" data-section="Survivors">
+  <header class="hd">
+    <div class="eyebrow rv">10 · Survivors</div>
+    <h2 class="title md rv" style="--i:1">From a camera frame to a grid box</h2>
+  </header>
+  <div class="sc">
+    <div class="row" style="gap:0;align-items:center;justify-content:space-between">
+      <figure class="shot2 rv up" style="width:520px;height:370px;"><img src="ppt2_assets/img/gz_survivor_h11_top.png" alt="Gazebo · survivor lying in room H11"><figcaption><b>Gazebo</b> · survivor lying in room H11</figcaption></figure>
+      <div class="arr rv fade" style="--i:1">→</div>
+      <figure class="shot2 rv up" style="width:520px;height:384px;--i:2"><img src="ppt2_assets/img/rv_camera_detection.png" alt="Onboard camera · detector box"><figcaption><b>Onboard camera</b> · detector box</figcaption></figure>
+      <div class="arr rv fade" style="--i:3">→</div>
+      <figure class="shot2 rv up" style="width:420px;height:382px;--i:4"><img src="ppt2_assets/img/rv_survivor_markers.png" alt="Map · #1 H11, #2 F15"><figcaption><b>Map</b> · #1 H11, #2 F15</figcaption></figure>
+    </div>
+    <div class="flow rv up" data-step="1" style="margin-top:28px">
+      <div class="ch">Detect<small>YOLO pose model</small></div><div class="ar">→</div>
+      <div class="ch">Track<small>3 hits in 5 frames</small></div><div class="ar">→</div>
+      <div class="ch">Range<small>depth at the torso</small></div><div class="ar">→</div>
+      <div class="ch">Place<small>camera pose (TF)</small></div><div class="ar">→</div>
+      <div class="ch">Merge<small>within 0.9 m</small></div><div class="ar">→</div>
+      <div class="ch g">Grid box<small>e.g. H11, live</small></div>
+    </div>
+    <div class="row" data-step="2" style="margin-top:22px;align-items:stretch">
+      <div class="kp rv up" style="--n:1;width:520px"><div class="g"><div class="v">2<small> of 2</small></div><div class="k">grid boxes correct in our run</div></div></div>
+      <div class="callout rv up" style="flex:1;--i:1"><b>Caution:</b> the pose model was trained on the same simulated dummies. Real people are untested.</div>
+    </div>
+  </div>
+  <div class="takeaway">
+    <p data-only="0">What is there, what the drone’s camera sees, and what the ground station reports.</p>
+    <p data-only="1">Six steps from a camera frame to a grid box, all onboard.</p>
+    <p data-only="2" class="warn">Both boxes in our run were correct, but detection on real people is untested.</p>
+  </div>
+  <aside class="notes">Images: Gazebo top view of the survivor in room H11 (second run, same maze); camera frame and map from the 22 Dec run
+    (3:55 and 8:16). The camera frame shows a prone dummy; it is an example of the detector output, not necessarily the H11
+    survivor. Pipeline: 1 Detect: Ultralytics YOLO, person class; general yolo11s.onnx (conf 0.25 @ 480 px) or, for 3D dummies
+    that sit or lie, survivor_pose.pt (box + one torso keypoint, conf 0.45 @ 640 px, no enhancement). 2 Filter + track: box
+    plausibility, nested-box merge, IoU tracker with 8-frame occlusion memory, confirmed after 3 hits in 5 frames. 3 Range:
+    median depth at the box centre or torso point, colour → depth intrinsics, depth matched by timestamp (≤ 0.1 s), range ≤ 5 m,
+    +0.1 m skin-to-body. 4 Place: back-project and transform by the camera pose at image time (TF). 5 Merge: sightings within
+    0.9 m are one survivor; torso fixes outweigh limb fixes; confirm after 4 sightings; at most 6. 6 Label: grid box in the
+    entry frame; JSON /survivors + RViz markers, streamed in flight; grid pitch is a parameter.
+    Prone people: general models rarely detect them, so we trained the torso-keypoint pose model (also a better range point).
+    Enhancement made bare walls look like people with the pose model, so it is off for that model.
+    Review 1 "tag only when the uncertainty fits one cell": not implemented as proposed; current rule is a sighting count.
+    Recall, false positives and correct-cell rate are not measured as rates; 2 of 2 correct in one partial run.</aside>
+</section>
+
+<!-- =====================================================================
+     12 · MISSION MANAGEMENT AND GCS
+     ===================================================================== -->
+<section class="slide s-c s-mm" data-title="Mission management and GCS" data-section="Mission & GCS">
+  <header class="hd">
+    <div class="eyebrow rv">11 · Mission and ground station</div>
+    <h2 class="title md rv" style="--i:1">One state machine runs the whole mission</h2>
+  </header>
+  <div class="sc">
+    <div class="flow states rv up"><div class="ch">WAITING</div><div class="ar">→</div><div class="ch">READY</div><div class="ar">→</div><div class="ch">ARMING</div><div class="ar">→</div><div class="ch">TAKEOFF</div><div class="ar">→</div><div class="ch g">EXPLORE</div><div class="ar">→</div><div class="ch">RETURN</div><div class="ar">→</div><div class="ch">LAND</div><div class="ar">→</div><div class="ch k">DONE</div></div>
+    <div class="callout rv up" data-step="1" style="margin-top:18px">Any failsafe, <b>RECALL</b> or <b>ABORT</b>: straight to RETURN or LAND.</div>
+    <div class="row" data-step="2" style="margin-top:28px">
+      <div class="col" style="width:780px">
+        <div class="rv up"><span class="label g">The operator’s four buttons</span>
+          <figure class="shot2 " style="width:780px;height:66px;"><img src="ppt2_assets/img/rv_buttons.png" alt="RViz buttons: START, RECALL, ABORT, CUT MOTORS"><figcaption></figcaption></figure></div>
+        <div class="rv up" style="--i:1"><span class="label g">Event log of our run</span>
+          <figure class="shot2 " style="width:780px;height:246px;"><img src="ppt2_assets/img/rv_event_log.png" alt="RViz event log: WAITING, READY, ARMING, TAKEOFF, EXPLORE, survivor 1 found in H11 at 3:18, survivor 2 in F15 at 3:42"><figcaption></figcaption></figure></div>
+      </div>
+      <div class="col rv up" style="flex:1;--i:2"><span class="label g">Brief display checklist</span><ul class="chk"><li>Mission status and progress<span class="st sim">Sim-tested</span></li><li>Live camera feed<span class="st sim">Sim-tested</span></li><li>Live 2D map<span class="st sim">Sim-tested</span></li><li>Survivor grid boxes<span class="st sim">Sim-tested</span></li><li>Drone position<span class="st sim">Sim-tested</span></li><li>START / ABORT only<span class="st sim">Sim-tested</span></li><li>Rooms and corridors labelled<span class="st prop">Proposed</span></li></ul></div>
+    </div>
+  </div>
+  <div class="takeaway">
+    <p data-only="0">The drone returns when the search is complete, never on “found six”.</p>
+    <p data-only="1">Any failsafe or operator command ends in RETURN or LAND.</p>
+    <p data-only="2">Four buttons for the operator; every Brief display item is live except room labels.</p>
+  </div>
+  <aside class="notes">mission_manager runs at 10 Hz. WAITING → READY once PX4 telemetry, pose, map, Nav2 and preflight checks are ready.
+    START → ARMING → (offboard + armed) → TAKEOFF to 1.2 m → EXPLORE → (nothing left to see) → RETURN → (within 0.35 m of the
+    entry) → LAND → (disarmed) → DONE. Any flying state: failsafe / RECALL / ABORT → RETURN or LAND. CUT MOTORS needs two clicks
+    within 3 s → disarm → DONE. Finding: PX4's default Hold mode needs GPS, so preflight failed without it; the manager selects
+    Offboard (motors still disarmed) before arming. GCS (RViz): status headline; health panel with flight time, coverage %,
+    survivors; annotated detector image; /map + scan + planned path; markers "#n B3" with the arena grid; odometry, TF, trail.
+    Health panel: per-sensor and per-node checks, plots, event log; greys out when the drone goes silent; informs only.
+    Open: radio link hardware; DDS over the real link; RViz's 2D Goal Pose tool must be removed or locked (using it would
+    count as intervention). Screenshots: buttons and event log from the 22 Dec run.</aside>
+</section>
+
+<!-- =====================================================================
+     12b · GROUND STATION, LIVE: real RViz frames from one SITL run
+     (22 Dec 2026, hard maze, seed 3; stopped by the team at 8:16).
+     Images: ppt2_assets/img/gcs_sitl_*.png, unretouched window captures.
+     ===================================================================== -->
+<section class="slide s-gcs" data-title="Ground station, live" data-section="Mission & GCS" data-cap-exact
+         data-cam="3: .cz-cam @2.2 | 4: .cz-health | 5: all | 6: .cz-map | 7: all">
+  <header class="hd">
+    <div class="eyebrow rv">11 · Ground station, live</div>
+    <h2 class="title md rv" style="--i:1">Our RViz ground station during a simulated search</h2>
+  </header>
+  <div class="real rv fade" style="--d:200ms">Real capture · PX4 SITL + Gazebo · not a mock-up</div>
+  <div class="shot cam-keep rv up" style="--d:250ms">
+    <img data-step="0" src="ppt2_assets/img/gcs_sitl_0000_ready.png" alt="RViz ground station at READY: empty map, camera feed, START button, health panel with every check green">
+    <img data-step="1" src="ppt2_assets/img/gcs_sitl_0104_explore.png" alt="RViz ground station at 1:04 of flight: map growing, flown path, 63 percent searched">
+    <img data-step="2" src="ppt2_assets/img/gcs_sitl_0355_survivors.png" alt="RViz ground station at 3:55: camera feed with a detection box on a prone dummy, survivor markers on the map, two survivors found in H11 and F15">
+    <img data-step="5" src="ppt2_assets/img/gcs_sitl_0816_stopped.png" alt="RViz ground station at 8:16: most of the maze mapped with grid labels A to O and 1 to 15, two survivor markers, 89 percent searched">
+  </div>
+  <div class="camzone cz-cam" style="left:126px;top:304px;width:247px;height:182px"></div>
+  <div class="camzone cz-health" style="left:1012px;top:301px;width:291px;height:307px"></div>
+  <div class="camzone cz-map" style="left:469px;top:317px;width:378px;height:378px"></div>
+  <div class="side rv right" style="--d:350ms">
+    <div class="lbl">This run · 22 Dec 2026</div>
+    <ul class="tl">
+      <li data-step="0"><b>0:00</b>READY, every check green</li>
+      <li data-step="1"><b>1:04</b>Exploring, 63 % searched</li>
+      <li data-step="2"><b>3:18</b>Survivor #1 placed in H11</li>
+      <li data-step="2"><b>3:42</b>Survivor #2 placed in F15</li>
+      <li data-step="5"><b>8:16</b>89 % searched; run stopped by us</li>
+    </ul>
+    <div class="kpis rv up" data-step="5">
+      <div class="kpi"><div class="v">2<small> of 6</small></div><div class="k">survivors found when stopped</div></div>
+      <div class="kpi"><div class="v">2<small> of 2</small></div><div class="k">grid boxes match the true positions</div></div>
+      <div class="kpi wide"><div class="v">START<small> only</small></div><div class="k">no failsafe fired; “All systems OK” in every frame</div></div>
+    </div>
+    <p class="src"><b>Partial run, not a completed mission.</b> Hard maze, seed 3. Unretouched RViz captures.</p>
+  </div>
+  <div class="takeaway">
+    <p data-only="0">A real frame: the ground station at READY, every sensor and node check green.</p>
+    <p data-only="1">1:04 into the flight: the map grows behind the drone; the blue line is the flown path.</p>
+    <p data-only="2">3:55: two survivors found and labelled with their grid boxes, H11 and F15.</p>
+    <p data-only="3">Live camera feed: the onboard detector boxes a prone dummy as “survivor”.</p>
+    <p data-only="4">Health panel: mission figures, then a check of every sensor and node.</p>
+    <p data-only="5" class="warn">8:16, 89 % searched: we stopped the run here, so it shows no return or landing.</p>
+    <p data-only="6">Both reported grid boxes match the generator’s true survivor positions.</p>
+    <p data-only="7">The Brief’s display items, live in one window: status, camera, map, grid boxes, pose.</p>
+  </div>
+  <aside class="notes">Real frames from one SITL run on 22 Dec 2026 (hard maze, seed 3, 6 survivors placed by the
+    generator in F15, N14, L11, H15, H11, K5). START was sent on /mission/command, the topic the button publishes;
+    nothing else was sent. We stopped the run at 8:16 of flight for this deck, with the mission still in EXPLORE:
+    89 % searched, 2 of 6 survivors found, both in the correct grid box. So this slide is evidence of the ground
+    station and of detection and grid labelling in simulation, not of mission completion; the full-mission evidence
+    is the team's recording (integration and testing slide). Battery reads 50 % because PX4 SITL's simulated battery
+    stops draining at SIM_BAT_MIN_PCT = 50 % by default: not a measurement. Frames were captured about every 22 s;
+    the health panel read "All systems OK" in all 26 of them.
+    Clicks: 1 exploring · 2 survivors · 3 camera zoom · 4 health panel · 5 8:16 frame · 6 map zoom · 7 all.</aside>
+</section>
+
+<!-- =====================================================================
+     13 · SAFETY AND FAILSAFES
+     ===================================================================== -->
+<section class="slide s-c s-safe" data-title="Safety and failsafes" data-section="Safety">
+  <header class="hd">
+    <div class="eyebrow rv">12 · Safety</div>
+    <h2 class="title md rv" style="--i:1">Ten failsafes, every threshold a parameter</h2>
+  </header>
+  <div class="sc row">
+    <table class="tbl lg rv up" style="width:1040px"><tr><th>Condition</th><th>Trigger</th><th>Action</th></tr><tr><td>Pose lost</td><td>1 s</td><td><span class="act l">Land</span></td></tr><tr><td>Above altitude limit</td><td>2.2 m</td><td><span class="act l">Land</span></td></tr><tr><td>Outside the arena</td><td>1 m</td><td><span class="act l">Land</span></td></tr><tr><td>Low battery</td><td>30 % / 15 %</td><td><span class="act r">Return / Land</span></td></tr><tr><td>Flight time</td><td>25 / 29 min</td><td><span class="act r">Return / Land</span></td></tr><tr><td>Ground link lost</td><td>10 s</td><td><span class="act r">Return</span></td></tr><tr><td>RECALL / ABORT</td><td>button</td><td><span class="act r">Return / Land</span></td></tr><tr><td>CUT MOTORS</td><td>2 clicks in 3 s</td><td><span class="act k">Disarm</span></td></tr><tr><td>Onboard computer silent</td><td>1 s (PX4)</td><td><span class="act l">PX4 lands</span></td></tr><tr><td>PX4 leaves Offboard</td><td>pilot takes over</td><td><span class="act l">Stop, land</span></td></tr></table>
+    <div class="col" style="flex:1">
+      <figure class="shot2 rv up" data-step="1" style="width:604px;height:432px;"><img src="ppt2_assets/img/rv_health_top.png" alt="RViz · health panel, 3:55"><figcaption><b>RViz</b> · health panel, 3:55</figcaption></figure>
+      <div class="callout rv up" data-step="2"><b>To do:</b> an abort path that does not depend on the onboard computer.</div>
+    </div>
+  </div>
+  <div class="takeaway">
+    <p data-only="0">Layered: our rules onboard, PX4’s own fallbacks underneath.</p>
+    <p data-only="1">The health panel checks every sensor and node, live, during the flight.</p>
+    <p data-only="2" class="warn">Tested in simulation and unit tests only; no failsafe has been triggered on hardware.</p>
+  </div>
+  <aside class="notes">failsafe.decide() checks landing conditions before return conditions, so a return is never attempted when flying home is
+    itself unsafe. Thresholds that were TBD in Review 1 are failsafe.* parameters. PX4-native fallbacks that do not depend on the
+    companion computer: COM_OBL_RC_ACT=4, COM_LOW_BAT_ACT=2. Abort vs. E-stop kept distinct as proposed; E-stop needs a confirm
+    click. Altitude limit is 2.2 m above take-off; geofence is 1 m outside the arena box; link loss counts only after first
+    contact. Limitations: battery thresholds are percentages, not from a measured endurance curve; link-loss policy tied to the
+    RViz heartbeat; real-radio behaviour untested. Review 1 required an abort path independent of the companion computer: today
+    ABORT and CUT MOTORS go through it; an RC kill switch or PX4-level command from the GCS is still to do. VALIDATED: none.</aside>
+</section>
+
+<!-- =====================================================================
+     14 · INTEGRATION AND TESTING
+     ===================================================================== -->
+<section class="slide s-c s-test" data-title="Integration and testing" data-section="Testing">
+  <header class="hd">
+    <div class="eyebrow rv">13 · Integration and testing</div>
+    <h2 class="title md rv" style="--i:1">Simulation rung reached; hardware rungs next</h2>
+  </header>
+  <div class="sc row">
+    <div class="col" style="width:600px">
+      <div class="rv up"><span class="label g">Our test ladder (Review 1)</span>
+      <ol class="rungs">
+        <li class="done"><i>1</i>Full mission in simulation<span class="st sim">Reached</span></li>
+        <li><i>2</i>Bench: LiDAR, odometry, link<span class="tag confirm">CONFIRM</span></li>
+        <li><i>3</i>Tethered, one room</li>
+        <li><i>4</i>Partial arena</li>
+        <li><i>5</i>Full 15 × 15 m mock arena</li>
+        <li><i>6</i>Dress rehearsal</li>
+      </ol></div>
+      <div class="callout rv up" data-step="2">Not measured yet: map accuracy, detection recall, completion time, compute load.</div>
+    </div>
+    <div class="col" style="flex:1">
+      <div class="row" style="gap:24px">
+        <figure class="shot2 rv up" style="width:460px;height:460px;--i:1"><img src="ppt2_assets/img/gz_maze_top.png" alt="Gazebo · hard level"><figcaption><b>Gazebo</b> · hard level</figcaption></figure>
+        <div class="col rv up" style="flex:1;--i:2"><span class="label g">Three test levels</span>
+          <ul class="lv">
+            <li><b>Easy</b>10 × 8 m · 2 m corridors · 4 cut-outs</li>
+            <li><b>Medium</b>14 × 14 m · 2 m · 6 people · noise</li>
+            <li class="on"><b>Hard</b>15 × 15 m · 1 m + 9 rooms · 6 people · noise</li>
+          </ul></div>
+      </div>
+      <div class="kp ev rv up" data-step="1" style="--n:4;margin-top:22px">
+        <div class="g"><div class="v">1</div><div class="k">recorded mission in simulation</div></div>
+        <div><div class="v">29</div><div class="k">unit tests (not re-run)</div></div>
+        <div><div class="v">26</div><div class="k">RViz frames, 22 Dec run</div></div>
+        <div class="g"><div class="v">1</div><div class="k">outdoor hardware flight, Nav2 goals</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="takeaway">
+    <p data-only="0">Rung 1, the full mission in simulation, is reached; the hardware rungs are next.</p>
+    <p data-only="1">Evidence: a recorded mission, unit tests, our RViz frames and one outdoor hardware flight.</p>
+    <p data-only="2" class="warn">Next in simulation: batch runs over seeds, to report statistics, not one best run.</p>
+  </div>
+  <aside class="notes">Rung 2 (bench LiDAR, odometry, link, failsafe triggers): not evidenced in the repo; confirm with the hardware team.
+    Simulation levels: easy 10 × 8 m, 2 m corridors, 4 photo cut-outs, no noise, X500; medium 14 × 14 m, 2 m, 6 3D people
+    (sit / lie), noise on, X500; hard (competition) 15 × 15 m, 1 m corridors and nine 2 × 2 m rooms, 6 3D people, noise on,
+    compact drone. Seeded generator; each factor can be changed alone. Also house and garage "destruction scenario" worlds.
+    Evidence: full-mission recording youtu.be/QCpkPOnU6uw (team-provided; state configuration and outcome); 29 unit tests in
+    8 files plus lint tests (pass status not re-run); measured in simulation: 0.6 s / 0.4 m control lag before the fix,
+    6° map bend before the fix; RViz frames from a partial SITL run on 22 Dec 2026 (stopped at 8:16, 2 of 6 found, both in the
+    correct grid box). Review 1 metrics still to measure: mapping accuracy vs. ground truth; correct-grid-cell rate (generator
+    logs true positions); detection recall / false positives; completion time and coverage vs. time over repeated runs;
+    contacts and minimum clearance; compute load and link latency. Manual interventions per run: 0 by design (START only).</aside>
+</section>
+
+<!-- =====================================================================
+     15 · CHALLENGES AND SOLUTIONS
+     ===================================================================== -->
+<section class="slide s-c s-chal" data-title="Challenges and solutions" data-section="Challenges">
+  <header class="hd">
+    <div class="eyebrow rv">14 · Challenges</div>
+    <h2 class="title md rv" style="--i:1">Problems we hit, and how we fixed them</h2>
+  </header>
+  <div class="sc">
+    <div class="cards big" style="--n:3"><div class="rv up" style="--i:2" data-step="0"><div class="t">Simulator</div><div class="b">PX4’s Gazebo plugin needs Harmonic</div><div class="s"><b>Fix:</b> Our own bridge through PX4’s MAVLink port; PX4 runs unmodified.</div></div><div class="rv up" style="--i:3" data-step="0"><div class="t">Search</div><div class="b">Search ended before all rooms were seen</div><div class="s"><b>Fix:</b> Search by camera coverage, not LiDAR frontiers.</div></div><div class="rv up" style="--i:4" data-step="0"><div class="t">Mapping</div><div class="b">Map bent 6° in 1 m corridors</div><div class="s"><b>Fix:</b> SLAM only draws; our odometry localises.</div></div><div class="rv up" style="--i:2" data-step="1"><div class="t">Control</div><div class="b">Drone lagged 0.6 s behind commands</div><div class="s"><b>Fix:</b> Acceleration feed-forward to PX4.</div></div><div class="rv up" style="--i:3" data-step="1"><div class="t">Airframe</div><div class="b">X500 too wide for 1 m corridors</div><div class="s"><b>Fix:</b> Compact design in sim; custom frame in development.</div></div><div class="rv up" style="--i:4" data-step="1"><div class="t">Detection</div><div class="b">Survivors lying down were missed</div><div class="s"><b>Fix:</b> Our torso-keypoint pose model.</div></div></div>
+  </div>
+  <div class="takeaway">
+    <p data-only="0">Problems we hit while building the mission in simulation, and our fixes.</p>
+    <p data-only="1" class="warn">Every fix is verified in simulation only; each is re-measured on hardware.</p>
+  </div>
+  <aside class="notes">Root causes and limits: Simulator: PX4's plugin needs Gazebo Harmonic+, our toolchain is ROS 2 Humble + Ignition Fortress;
+    px4_ignition_bridge links PX4's MAVLink HIL port to Ignition Transport; PX4 time = sim time; sim-only tool.
+    Search: LiDAR frontiers close before the camera has looked; 6-frame "seen" rule; unit test covers every room; no
+    coverage-vs-time statistics yet. Mapping: SLAM matching on top of LiDAR odometry with repeating geometry; loop-closure search
+    capped at 1 m; bend avoided in sim; real-LiDAR behaviour unknown. Control: velocity-only setpoints; feed-forward limited and
+    smoothed; lag largely removed in sim; re-measure on hardware. Airframe: ~0.75 m tip to tip before guards; compact 0.41 m
+    ducted design is the default for the hard maze in sim; not built; custom frame footprint not yet measured.
+    Detection: general models trained on upright people; pose model trained on the test dummies; real people untested.
+    Also solved: car-like controller stalled at wall ends (MPPI omnidirectional model); goals the controller refused (rule:
+    planner clearance > collision_margin_distance); could not arm without GPS (select Offboard before arming, GPS-denied
+    params; verify on Pixhawk); bad pose could keep the drone flying (publish nothing on a bad match, reset on jumps, 1 s pose
+    failsafe; re-localisation not implemented).</aside>
+</section>
+
+<!-- =====================================================================
+     16 · CURRENT SYSTEM STATUS
+     ===================================================================== -->
+<section class="slide s-c s-stat" data-title="Current system status" data-section="Status">
+  <header class="hd">
+    <div class="eyebrow rv">15 · Status</div>
+    <h2 class="title md rv" style="--i:1">Software is sim-tested; hardware is the bottleneck</h2>
+  </header>
+  <div class="sc">
+    <div class="cards stat" style="--n:4"><div class="rv up" style="--i:2"><div class="b">Airframe</div><div class="s">Review 1: F450 proposed</div><span class="st dev">In development</span></div><div class="rv up" style="--i:3"><div class="b">PX4 configuration</div><div class="s">Review 1: repo reference</div><span class="st sim">Sim-tested</span></div><div class="rv up" style="--i:4"><div class="b">Companion computer</div><div class="s">Review 1: TBD</div><span class="st prop">Proposed</span></div><div class="rv up" style="--i:5"><div class="b">LiDAR odometry + EKF2</div><div class="s">Review 1: TBD</div><span class="st sim">Sim-tested</span></div><div class="rv up" style="--i:2"><div class="b">Height estimation</div><div class="s">Review 1: TBD</div><span class="st sim">Sim-tested</span></div><div class="rv up" style="--i:3"><div class="b">SLAM / 2D map</div><div class="s">Review 1: proposed</div><span class="st sim">Sim-tested</span></div><div class="rv up" style="--i:4"><div class="b">Exploration</div><div class="s">Review 1: proposed</div><span class="st sim">Sim-tested</span></div><div class="rv up" style="--i:5"><div class="b">Navigation + PX4 link</div><div class="s">Review 1: TBD</div><span class="st sim">Sim-tested</span></div><div class="rv up" style="--i:2"><div class="b">Survivor detection</div><div class="s">Review 1: TBD</div><span class="st sim">Sim-tested</span></div><div class="rv up" style="--i:3"><div class="b">Survivor grid tag</div><div class="s">Review 1: TBD</div><span class="st sim">Sim-tested</span></div><div class="rv up" style="--i:4"><div class="b">Mission + failsafes</div><div class="s">Review 1: proposed</div><span class="st sim">Sim-tested</span></div><div class="rv up" style="--i:5"><div class="b">Ground station</div><div class="s">Review 1: mock-up</div><span class="st sim">Sim-tested</span></div><div class="rv up" style="--i:2"><div class="b">Local radio link</div><div class="s">Review 1: TBD</div><span class="st prop">Proposed</span></div><div class="rv up" style="--i:3"><div class="b">Visual odometry</div><div class="s">Review 1: not proposed</div><span class="st prop">Hook only</span></div></div>
+    <div class="rv up" data-step="1" style="margin-top:24px"><span class="label o">Critical path to the first flight</span>
+      <div class="flow crit">
+        <div class="ch">Custom frame</div><div class="ar">→</div><div class="ch">Mount sensors</div><div class="ar">→</div>
+        <div class="ch">LiDAR bench test</div><div class="ar">→</div><div class="ch">EKF2 loop</div><div class="ar">→</div>
+        <div class="ch k">Tethered flight</div>
+      </div></div>
+  </div>
+  <div class="takeaway">
+    <p data-only="0">Almost all software is sim-tested; the hardware items are proposed or in development.</p>
+    <p data-only="1" class="warn">Every flight milestone waits on the custom frame.</p>
+  </div>
+  <aside class="notes">Main gaps per subsystem: airframe: finish the custom frame (replacing the bench F450), guards, mass, footprint; PX4: apply
+    and verify the GPS-denied params on the Pixhawk; companion computer: select, measure compute load; LiDAR odometry: real
+    LiDAR, drift measurement; height: select the range finder; SLAM: accuracy metric; exploration: time / coverage statistics;
+    navigation: hardware tuning; detection: real-people dataset and metrics; grid tag: cell-confidence rule, organisers' grid
+    pitch; mission + failsafes: independent abort path, hardware triggers; GCS: room labels, lock goal tool; link: select and
+    range-test; visual odometry: only if LiDAR odometry fails (README reference only in Review 1).</aside>
+</section>
+
+<!-- =====================================================================
+     17 · ROADMAP
+     ===================================================================== -->
+<section class="slide s-c s-road" data-title="Roadmap" data-section="Roadmap">
+  <header class="hd">
+    <div class="eyebrow rv">16 · Roadmap</div>
+    <h2 class="title md rv" style="--i:1">Next: from simulation to flight</h2>
+  </header>
+  <div class="sc">
+    <div class="rv up"><span class="label g">Review 1 milestones</span>
+      <div class="track" style="--n:10;--done:80%"><div class="ok"><b>0</b><span>Baseline</span><em>done</em></div><div class="ok"><b>1</b><span>LiDAR</span><em>sim</em></div><div class="ok"><b>2</b><span>Odometry</span><em>sim</em></div><div class="ok"><b>3</b><span>SLAM map</span><em>sim</em></div><div class="ok"><b>4</b><span>Exploration</span><em>sim</em></div><div class="ok"><b>5</b><span>PX4 link</span><em>sim</em></div><div class="ok"><b>6</b><span>Detect + tag</span><em>sim</em></div><div class="ok"><b>7</b><span>GCS</span><em>sim</em></div><div class="half"><b>8</b><span>Validate</span><em>sim only</em></div><div class=""><b>9</b><span>Full mission</span><em>not started</em></div></div></div>
+    <div data-step="1" style="margin-top:40px"><span class="label g rv">Our next gates</span>
+      <div class="cards" style="--n:4"><div class="rv up" style="--i:1"><div class="t">H1</div><div class="b">Custom frame freeze</div><div class="s">footprint ≤ 0.61 m, mass budget</div></div><div class="rv up" style="--i:2"><div class="t">H2</div><div class="b">Sensor bench</div><div class="s">real LiDAR → EKF2 on the bench</div></div><div class="rv up" style="--i:3"><div class="t">H3</div><div class="b">Onboard computer</div><div class="s">full stack onboard, load measured</div></div><div class="rv up" style="--i:4"><div class="t">H4</div><div class="b">Independent abort</div><div class="s">trigger every failsafe on the bench</div></div><div class="rv up" style="--i:1"><div class="t">H5</div><div class="b">Tethered flight</div><div class="s">then one room; re-measure lag</div></div><div class="rv up" style="--i:2"><div class="t">H6</div><div class="b">Radio link</div><div class="s">latency and range through panels</div></div><div class="rv up" style="--i:3"><div class="t">H7</div><div class="b">Partial arena</div><div class="s">map accuracy, correct-cell rate</div></div><div class="rv up g" style="--i:4"><div class="t">In parallel</div><div class="b">Simulation statistics</div><div class="s">batch runs over seeds; real-people detector data</div></div></div></div>
+  </div>
+  <div class="takeaway">
+    <p data-only="0">Review 1 milestones M0–M7 are done in simulation.</p>
+    <p data-only="1">Next: seven hardware gates, from freezing the custom frame to a partial arena.</p>
+  </div>
+  <aside class="notes">Gates, not dates: add team dates once agreed. M1 LiDAR on ROS 2: sim done, hardware to confirm. M4: own planner instead of
+    explore_lite. M8 (validate exploration, return, failsafes): simulation only, no metrics. M9 (integrated mission within the
+    constraints): not started on hardware. H2 also covers the range finder and RGB-D intrinsics and TFs. H4: independent abort /
+    kill path. H5: tethered, then single-room flight with external-vision fusion. H6: select the radio, link-loss test.
+    In parallel (software): batch SITL runs (completion time, coverage, correct-cell rate over seeds); detector on real people
+    and dummies (recall, false positives); cell-confidence tagging rule; room / corridor labels; lock RViz goal tools; commit and
+    review pending changes.</aside>
+</section>
+
+<!-- =====================================================================
+     18 · CONCLUSION
+     ===================================================================== -->
+<section class="slide s-c s-end" data-title="Conclusion" data-section="Conclusion">
+  <header class="hd">
+    <div class="eyebrow rv">17 · Conclusion</div>
+    <h2 class="title md rv" style="--i:1">Where AeroXMD stands</h2>
+  </header>
+  <div class="sc">
+    <div class="cards end" style="--n:3">
+      <div class="rv up g" style="--i:2"><div class="t">Achieved</div><ul class="pts">
+        <li>A complete GPS-free autonomy stack</li><li>The whole mission flies in simulation</li><li>A first outdoor flight to Nav2 goals</li></ul></div>
+      <div class="rv up o" style="--i:3"><div class="t">Not yet</div><ul class="pts">
+        <li class="o">No indoor, GPS-free hardware flight</li><li class="o">Frame, sensors and radio not integrated</li><li class="o">No performance statistics yet</li></ul></div>
+      <div class="rv up" style="--i:4"><div class="t">Next</div><ul class="pts">
+        <li>Finish the custom frame</li><li>Bench-test LiDAR → EKF2</li><li>Independent abort, then tethered flight</li></ul></div>
+    </div>
+    <div class="row" data-step="1" style="margin-top:34px;align-items:center">
+      <div class="col rv up" style="flex:1"><span class="label g">We would like the organisers to confirm</span>
+        <div class="asks"><span>Constraints on a team-built frame</span><span>Grid pitch and tolerance</span><span>Scoring weights, radio bands</span></div></div>
+      <div class="qa rv pop" style="--i:2">Questions?</div>
+    </div>
+  </div>
+  <div class="takeaway">
+    <p data-only="0">We know what is done, what is simulated, and what we still owe.</p>
+    <p data-only="1">Thank you. We are happy to take your questions.</p>
+  </div>
+  <aside class="notes">Close on the same note as Review 1. Achieved: LiDAR odometry fused in PX4, live SLAM map, camera-coverage search, Nav2 →
+    PX4 control, survivor detection with depth-based grid tagging, failsafes and an RViz GCS; the whole mission flies in PX4 SITL
+    (recorded run); a 15 × 15 m, 1 m-corridor test maze exists, repeated results still to be reported. Not yet: only one outdoor
+    hardware flight (Nav2 goals, slide 6), no indoor or GPS-free one; airframe, guards, sensors, companion computer and radio not integrated; no quantitative metrics; detector untested on
+    real people; no abort path independent of the companion computer. Next: finish the custom frame, bench-test the real sensor →
+    EKF2 loop, build the independent abort path, then tethered flight; in parallel, simulation metrics over many runs.
+    Organiser questions: any constraints on a team-built custom frame (Brief S2); grid pitch and tolerance for a correct grid
+    box (our code takes it as a parameter); scoring weights (time vs. mapping vs. localisation) and permitted radio bands.</aside>
+</section>
+
+<!-- =====================================================================
+     INTERNAL · INTERNAL: CONFIRM BEFORE PRESENTING
+     ===================================================================== -->
+<section class="slide s-legacy internal" data-title="INTERNAL: confirm before presenting" data-section="Internal">
+  <header class="hd">
+    <div class="eyebrow rv">INTERNAL · not for presentation · remove before submission</div>
+    <h2 class="title sm rv" style="--i:1">Claims and details the team must confirm</h2>
+  </header>
+  <div class="legacy rv" style="--d:250ms"><div class="legacy-in">
+  <div class="cols small">
+    <div>
+      <ol>
+        <li><strong>Review 1 date</strong> and whether the August modules (survivor detection, floorplan generator, destruction worlds, maze solving, CV detector) were built before or after it. The deck treats them as "not presented in Review 1".</li>
+        <li><strong>Custom frame:</strong> status (CAD only, or fabricated?), dimensions, mass, guard design, and why it replaces the F450. Is it based on the compact ducted concept? Which F450 parts carry over? Send the screenshots (they go in <code>ppt2_assets/img/custom_frame_1.png</code> and <code>custom_frame_2.png</code>).</li>
+        <li><strong>Outdoor demo (slide 6):</strong> which frame flew, pose source outdoors (GPS or LiDAR), map sensor, goals from Explore Lite or by hand, safety pilot?</li>
+        <li><strong>Hardware docs</strong> describe X500 V2 + Pixhawk 6C + Jetson Orin Nano + RealSense D435i. Is any of this owned and used for AirMouse?</li>
+        <li><strong>YDLIDAR bench runs:</strong> local ROS logs show <code>ydlidar_ros2_driver</code> runs on 23 Oct and 11 Nov 2026 (with QoS mismatches and intermittent "Failed to get scan"). Were these AirMouse G2 tests? Any recorded result?</li>
+        <li><strong>explore_lite trials:</strong> local logs show <code>explore</code> runs on 21 Nov 2026. Was this the AirMouse evaluation that led to the custom explorer?</li>
+      </ol>
+    </div>
+    <div>
+      <ol start="6">
+        <li><strong>Simulation video:</strong> which difficulty, seed and drone? How many survivors were tagged correctly, and the flight time?</li>
+        <li><strong>Unit tests:</strong> re-run and record pass / fail before quoting.</li>
+        <li><strong><code>survivor_pose.pt</code>:</strong> training data, number of images, who trained it, validation split.</li>
+        <li><strong>Uncommitted changes</strong> (25 files) are part of this deck's description; commit them before review.</li>
+        <li><strong>"PX4 leaves Offboard"</strong>: docs say "stop commanding", but the code enters LAND and sends a land command. Confirm the intended behaviour.</li>
+        <li>Team member names / roles for the title slide, if required.</li>
+      </ol>
+    </div>
+  </div>
+  </div></div>
+  
+</section>
+
+
+  <!-- In-stage chrome: counter, build dots, progress, section -->
+  <div class="chrome" aria-hidden="true"><span class="count"></span><span class="steps"></span><span class="bar"><i></i></span><span class="sect"></span></div>
+</div>
+</div>
+
+<nav class="ui" aria-label="Deck controls">
+  <button type="button" data-act="prev" aria-label="Previous step">←</button>
+  <span class="pos" aria-live="polite"></span>
+  <button type="button" data-act="next" aria-label="Next step">→</button>
+  <button type="button" data-act="grid">Overview</button>
+  <button type="button" data-act="notes">Notes</button>
+  <button type="button" data-act="full">Fullscreen</button>
+  <button type="button" data-act="help" aria-label="Keyboard help">?</button>
+</nav>
+
+<script src="ppt2_assets/js/core.js"></script>
+<script src="ppt2_assets/js/data/mazes.js"></script>
+<script src="ppt2_assets/js/components/uav.js"></script>
+<script src="ppt2_assets/js/components/maze.js"></script>
+<script src="ppt2_assets/js/components/diagram.js"></script>
+<script src="ppt2_assets/js/figures.js"></script>
+<script src="ppt2_assets/js/camera.js"></script>
+<script src="ppt2_assets/js/flight.js"></script>
+<script src="ppt2_assets/js/panels.js"></script>
+<script src="ppt2_assets/js/deck.js"></script>
+</body>
+</html>
