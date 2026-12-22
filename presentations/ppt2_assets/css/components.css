@@ -1,0 +1,102 @@
+/* =====================================================================
+   COMPONENTS: surfaces, pills, status tags, diagram and maze SVG styles
+   ===================================================================== */
+
+/* === SURFACES === */
+.card { background: var(--white); border: 1px solid var(--line); border-radius: 14px;
+  box-shadow: 0 1px 0 rgba(17, 25, 18, .03), 0 14px 34px -22px rgba(17, 25, 18, .22); }
+.card.tint { background: var(--tint); border-color: var(--lime-soft); }
+.card.hi { border: 2px solid var(--green); background: linear-gradient(180deg, #f6fbef, var(--tint)); }
+.card.warn { border: 2px solid var(--orange); background: var(--orange-tint); }
+.pill { display: inline-block; padding: 9px 18px; border-radius: 999px; border: 1.5px solid var(--line-2);
+  font: 500 17px/1 var(--f-mono); color: var(--ink-2); background: var(--white); white-space: nowrap; }
+.pill.g { border-color: var(--lime-soft); background: var(--tint); color: var(--green-deep); }
+.pill.o { border-color: var(--orange-soft); background: var(--orange-tint); color: var(--orange-ink); }
+.pill.dark { background: var(--ink); color: #fff; border-color: var(--ink); }
+.badge { display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--ink); color: #fff;
+  font: 700 17px/1 var(--f-mono); flex: none; }
+.badge.sm { width: 30px; height: 30px; font-size: 14px; }
+.badge.ring { background: var(--white); color: var(--green-deep); border: 2px solid var(--green); }
+.badge.lime { background: var(--lime); color: var(--ink); }
+.rule { height: 1px; background: var(--line); }
+
+/* === STATUS TAGS ===
+   One visual per maturity level, used on every slide.
+   VALIDATED is solid green; nothing in this deck carries it. */
+.st { display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px 7px 12px; border-radius: 999px; white-space: nowrap;
+  font: 600 15px/1 var(--f-mono); letter-spacing: .1em; text-transform: uppercase; vertical-align: .12em;
+  border: 1.5px solid var(--line-2); background: var(--white); color: var(--ink-2); }
+.st::before { content: ""; width: 7px; height: 7px; border-radius: 2px; background: currentColor; opacity: .85; }
+.st.val { background: var(--green-deep); border-color: var(--green-deep); color: #fff; }
+.st.sim { background: var(--tint); border-color: var(--lime-soft); color: var(--green-deep); }
+.st.sim::before { background: var(--lime); opacity: 1; }
+.st.impl { border-color: var(--green); color: var(--green-deep); }
+.st.dev { border-style: dashed; border-color: var(--green); color: var(--green-ink); }
+.st.des { border-color: var(--line-2); color: var(--ink-2); }
+.st.prop { background: var(--paper-2); border-style: dashed; color: var(--ink-3); }
+.st.prop::before { background: transparent; border: 1.5px solid currentColor; width: 5px; height: 5px; }
+.st.tbd, .st.conf { background: var(--orange-tint); border-style: dashed; border-color: var(--orange); color: var(--orange-ink); }
+.st.tbd::before, .st.conf::before { background: var(--orange); }
+.st.big { font-size: 14px; padding: 8px 14px 8px 12px; }
+
+/* === DIAGRAM (SVG) === */
+.dg { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: visible; }
+.dg text { font-family: var(--f-body); fill: var(--ink-2); }
+.dg .zone rect { fill: var(--panel); stroke: var(--panel-line); stroke-width: 1.5; }
+.dg .zone .zl { font: 600 15px var(--f-mono); letter-spacing: .16em; fill: var(--green-ink); text-transform: uppercase; }
+.dg .zone .zr { font: 500 13px var(--f-mono); letter-spacing: .04em; fill: var(--ink-3); }
+.dg .node rect { fill: var(--white); stroke: var(--line-2); stroke-width: 1.5; filter: drop-shadow(0 8px 14px rgba(17, 25, 18, .06)); }
+.dg .node .nt { font: 600 17px var(--f-mono); fill: var(--ink); letter-spacing: -.01em; }
+.dg .node .ns { font: 400 14.5px var(--f-body); fill: var(--ink-3); }
+.dg .node.hw .nt { font-family: var(--f-display); font-size: 19px; font-weight: 650; letter-spacing: -.005em; }
+.dg .node.px4 rect { fill: #fbfcf8; stroke: var(--ink-2); }
+.dg .node.key rect { stroke: var(--green); stroke-width: 2; }
+.dg .node.hook rect { fill: var(--orange-tint); stroke: var(--orange); stroke-dasharray: 6 5; filter: none; }
+.dg .node.hook .nt, .dg .node.hook .ns { fill: var(--orange-ink); }
+.dg .node.chip rect { rx: 999px; }
+.dg .edge path.ln { fill: none; stroke: var(--arrow); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.dg .edge.g path.ln { stroke: var(--green); stroke-width: 2.8; }
+.dg .edge.o path.ln { stroke: var(--orange); stroke-dasharray: 8 7; }
+.dg .edge.k path.ln { stroke: #8d968e; stroke-width: 2.2; }
+.dg .edge .hd-a { fill: var(--arrow); }
+.dg .edge.g .hd-a { fill: var(--green); }
+.dg .edge.o .hd-a { fill: var(--orange); }
+.dg .edge.k .hd-a { fill: #8d968e; }
+.dg .edge .el { font: 500 13px var(--f-mono); fill: var(--ink-3); letter-spacing: .01em; }
+.dg .edge.g .el { fill: var(--green-ink); }
+.dg .edge.o .el { fill: var(--orange-ink); }
+.dg .pk { fill: var(--lime); stroke: var(--green-deep); stroke-width: 1.5; opacity: 0; transition: opacity .4s var(--ease); }
+.dg .pk.in { opacity: 1; transition-delay: 1.25s; }
+.dg .edge.o .pk { fill: var(--orange); stroke: #fff; }
+.dg .tagbox rect { fill: var(--white); stroke: var(--orange); stroke-width: 1.5; }
+.dg .tagbox text { font: 600 13px var(--f-mono); letter-spacing: .1em; fill: var(--orange-ink); text-transform: uppercase; }
+
+/* === MAZE (SVG) === */
+.mz .wall { stroke: var(--ink-2); stroke-width: 3; stroke-linecap: square; fill: none; }
+.mz .wall.thin { stroke-width: 2.2; }
+.mz .room { fill: var(--tint); stroke: none; }
+.mz .floor { fill: var(--white); stroke: var(--line-2); stroke-width: 1; }
+.mz .grid line { stroke: var(--line); stroke-width: 1; }
+.mz .ray { stroke: var(--lime); stroke-width: 1.4; stroke-opacity: .75; fill: none; }
+.mz .hit { fill: var(--green); }
+.mz .surv circle { fill: var(--orange-tint); stroke: var(--orange); stroke-width: 2.5; }
+.mz .surv text { font: 700 17px var(--f-mono); fill: var(--orange-ink); text-anchor: middle; }
+.mz .dim line, .mz .dim path { stroke: var(--ink-2); stroke-width: 1.6; fill: none; }
+.mz .dim text { font: 600 15px var(--f-mono); fill: var(--ink); letter-spacing: .06em; }
+.mz .call { fill: none; stroke: var(--green); stroke-width: 3; }
+.mz .call-t { font: 600 15px var(--f-mono); fill: var(--green-ink); letter-spacing: .04em; }
+.mz .launch { fill: rgba(134, 207, 63, .25); stroke: var(--green-deep); stroke-width: 2; stroke-dasharray: 5 4; }
+
+/* === UAV (top view) === */
+.uav .prop { transform-box: fill-box; transform-origin: center; animation: ax-spin .09s linear infinite; }
+.uav .nav { animation: ax-blink .5s steps(1) infinite; }
+.uav .head { transform-box: fill-box; transform-origin: center; animation: ax-spin 1s linear infinite; }
+
+/* === TABLES (content slides) === */
+.tbl { width: 100%; border-collapse: separate; border-spacing: 0; font: 400 22px/1.3 var(--f-body); color: var(--ink-2);
+  background: var(--white); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.tbl th { text-align: left; font: 600 15px/1.2 var(--f-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3);
+  background: var(--paper-2); padding: 11px 14px; border-bottom: 1px solid var(--line); }
+.tbl td { padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.tbl tr:last-child td { border-bottom: 0; }
+.tbl td:first-child { color: var(--ink); font-weight: 600; }

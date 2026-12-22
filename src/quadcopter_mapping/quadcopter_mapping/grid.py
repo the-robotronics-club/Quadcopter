@@ -46,18 +46,39 @@ class SurvivorList:
         self.limit = limit
         self.tracks = []
 
-    def add(self, x, y):
-        """Add one sighting; return its track."""
+    def add(self, x, y, precise=False):
+        """
+        Add one sighting; return its track.
+
+        precise means the torso itself was located. Once it has been, sightings
+        of just an arm or a leg no longer move the survivor.
+        """
         nearest = min(self.tracks, default=None,
                       key=lambda t: math.hypot(t['x'] - x, t['y'] - y))
         if (nearest is None
                 or math.hypot(nearest['x'] - x, nearest['y'] - y) > self.merge_distance):
-            nearest = {'x': x, 'y': y, 'hits': 0}
+            nearest = {'x': x, 'y': y, 'hits': 0, 'precise': 0}
             self.tracks.append(nearest)
         nearest['hits'] += 1
-        gain = 1.0 / min(nearest['hits'], 30)
+        if precise:
+            nearest['precise'] += 1
+            gain = 1.0 / min(nearest['precise'], 30)
+        else:
+            gain = 0.0 if nearest['precise'] else 1.0 / min(nearest['hits'], 30)
         nearest['x'] += gain * (x - nearest['x'])
         nearest['y'] += gain * (y - nearest['y'])
+        # The head and the feet of one person can start as two tracks, which
+        # then drift together.
+        for other in [t for t in self.tracks if t is not nearest and math.hypot(
+                t['x'] - nearest['x'], t['y'] - nearest['y']) < self.merge_distance]:
+            weight = 'precise' if nearest['precise'] or other['precise'] else 'hits'
+            total = nearest[weight] + other[weight]
+            for axis in ('x', 'y'):
+                nearest[axis] = (nearest[axis] * nearest[weight]
+                                 + other[axis] * other[weight]) / total
+            for count in ('hits', 'precise'):
+                nearest[count] += other[count]
+            self.tracks.remove(other)
         return nearest
 
     def confirmed(self):

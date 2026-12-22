@@ -32,12 +32,13 @@ def rotate(q, v):
     return v + 2 * np.cross(u, np.cross(u, v) + q.w * v)
 
 
-def box_depth(depth, box, color_info, depth_info):
+def box_depth(depth, box, color_info, depth_info, whole=False):
     """
     Return (u, v, depth) of a detection box centre in the depth image.
 
     The two cameras share a viewpoint but not a field of view, so the box is
-    carried across through its viewing angles.
+    carried across through its viewing angles. whole uses all of the box
+    instead of its middle.
     """
     def carry(u, v):
         return ((u - color_info.k[2]) / color_info.k[0] * depth_info.k[0] + depth_info.k[2],
@@ -45,8 +46,9 @@ def box_depth(depth, box, color_info, depth_info):
 
     x1, y1, x2, y2 = box
     # The middle of the box is mostly person; its edges are mostly background.
-    left, top = carry(x1 + 0.35 * (x2 - x1), y1 + 0.3 * (y2 - y1))
-    right, bottom = carry(x1 + 0.65 * (x2 - x1), y1 + 0.7 * (y2 - y1))
+    across, down = (0.0, 0.0) if whole else (0.35, 0.3)
+    left, top = carry(x1 + across * (x2 - x1), y1 + down * (y2 - y1))
+    right, bottom = carry(x2 - across * (x2 - x1), y2 - down * (y2 - y1))
     height, width = depth.shape[:2]
     columns = slice(max(0, int(left)), min(width, int(right) + 1))
     rows = slice(max(0, int(top)), min(height, int(bottom) + 1))
@@ -102,7 +104,8 @@ class SurvivorMapper(Node):
         if not isinstance(data, dict) or None in (self.home, self.color_info, self.depth_info):
             return
         stamp = data['stamp']
-        boxes = [d['box_xyxy'] for d in data['detections'] if d['age_frames'] == 0]
+        boxes = [(d['box_xyxy'], d.get('torso_xy')) for d in data['detections']
+                 if d['age_frames'] == 0]
         if not boxes or not self.depths:
             return
         image = min(self.depths, key=lambda m: abs(
@@ -118,11 +121,15 @@ class SurvivorMapper(Node):
             return
         depth = self.cv.imgmsg_to_cv2(image, desired_encoding='32FC1')
         changed = False
-        for box in boxes:
-            found = box_depth(depth, box, self.color_info, self.depth_info)
+        for box, torso in boxes:
+            if torso:
+                box = (torso[0] - 4, torso[1] - 4, torso[0] + 4, torso[1] + 4)
+            found = box_depth(depth, box, self.color_info, self.depth_info, bool(torso))
             if found is None or found[2] > self.max_range:
                 continue
             u, v, distance = found
+            if torso:
+                distance += 0.1         # from the skin to the middle of the body
             k = self.depth_info.k
             # camera_link is x forward, y left, z up.
             point = np.array([distance, -(u - k[2]) / k[0] * distance,
@@ -132,7 +139,7 @@ class SurvivorMapper(Node):
             y = float(world[1] + transform.translation.y)
             if grid_label(x, y, self.home, self.arena, self.cell) is None:
                 continue
-            self.survivors.add(x, y)
+            self.survivors.add(x, y, torso is not None)
             changed = True
         if changed:
             self.publish()

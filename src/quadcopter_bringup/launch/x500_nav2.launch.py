@@ -1,4 +1,4 @@
-"""Start Gazebo Ignition (Fortress), spawn the X500, and bridge its sensors."""
+"""Start Gazebo Ignition (Fortress), spawn the drone, and bridge its sensors."""
 
 import os
 import re
@@ -9,6 +9,7 @@ from launch.actions import (DeclareLaunchArgument, ExecuteProcess, OpaqueFunctio
                             SetEnvironmentVariable)
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
+from quadcopter_bringup.drones import add_noise, DRONES
 
 
 def start(context):
@@ -23,10 +24,18 @@ def start(context):
     if match is None:
         raise RuntimeError(f'No <world> element in {world}')
     name = match.group(1)
-    resources = [os.path.join(share, 'models'),
-                 os.path.join(value('px4_dir'), 'Tools', 'simulation', 'gz', 'models'),
+    drone = DRONES[value('drone')]
+    model = drone['model']
+    noisy = os.path.expanduser('~/.ros/quadcopter_sim/models')
+    px4_models = os.path.join(value('px4_dir'), 'Tools', 'simulation', 'gz', 'models')
+    resources = [os.path.join(share, 'models'), px4_models, noisy,
                  os.environ.get('IGN_GAZEBO_RESOURCE_PATH', '')]
-    camera = f'/world/{name}/model/x500_nav2/link/camera_link/sensor/IMX214'
+    sdf = os.path.join(share, 'models', model, 'model.sdf')
+    if value('noise').lower() == 'true':
+        sdf = add_noise(sdf, os.path.join(px4_models, 'OakD-Lite', 'model.sdf'), noisy)
+    lidar = [str(v) for v in drone['lidar']]
+    *camera_position, camera_pitch = [str(v) for v in drone['camera']]
+    camera = f'/world/{name}/model/{model}/link/camera_link/sensor/IMX214'
     headless = value('headless').lower() == 'true'
     return [
         SetEnvironmentVariable('IGN_GAZEBO_RESOURCE_PATH',
@@ -40,8 +49,7 @@ def start(context):
         *([] if headless else [ExecuteProcess(
             cmd=['ign', 'gazebo', '-g'], output='screen', name='ign_gazebo_gui')]),
         Node(package='ros_gz_sim', executable='create', output='screen',
-             arguments=['-world', name, '-name', 'x500_nav2',
-                        '-file', os.path.join(share, 'models', 'x500_nav2', 'model.sdf'),
+             arguments=['-world', name, '-name', model, '-file', sdf,
                         '-x', value('x'), '-y', value('y'), '-z', value('z')]),
         Node(package='ros_gz_bridge', executable='parameter_bridge', output='screen',
              arguments=[
@@ -55,15 +63,12 @@ def start(context):
              remappings=[('/camera_info', '/depth_camera/camera_info'),
                          (f'{camera}/image', '/camera/image_raw'),
                          (f'{camera}/camera_info', '/camera/camera_info')]),
-        # Keep these in step with models/x500_nav2/model.sdf, whose poses are
-        # measured from 0.24 m below base_link.
         Node(package='tf2_ros', executable='static_transform_publisher',
              name='x500_lidar_tf', output='screen',
-             arguments=['0.10', '0.0', '0.24', '0.0', '0.0', '0.0',
-                        'base_link', 'nav_lidar_link']),
+             arguments=[*lidar, '0.0', '0.0', '0.0', 'base_link', 'nav_lidar_link']),
         Node(package='tf2_ros', executable='static_transform_publisher',
              name='x500_camera_tf', output='screen',
-             arguments=['0.12', '0.0', '0.02', '0.0', '0.3', '0.0',
+             arguments=[*camera_position, '0.0', camera_pitch, '0.0',
                         'base_link', 'camera_link']),
     ]
 
@@ -78,6 +83,9 @@ def generate_launch_description():
         DeclareLaunchArgument('px4_dir', default_value=px4,
                               description='PX4-Autopilot directory, for its drone models'),
         DeclareLaunchArgument('headless', default_value='false'),
+        DeclareLaunchArgument('drone', default_value='x500', choices=sorted(DRONES)),
+        DeclareLaunchArgument('noise', default_value='false',
+                              description='Add lidar and camera noise'),
         DeclareLaunchArgument('x', default_value='0.0'),
         DeclareLaunchArgument('y', default_value='0.0'),
         DeclareLaunchArgument('z', default_value='0.1'),

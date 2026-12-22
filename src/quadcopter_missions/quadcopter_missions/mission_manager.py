@@ -40,6 +40,8 @@ class MissionManager(Node):
         self.robot_radius = self.declare_parameter('robot_radius', 0.45).value
         self.camera_fov = self.declare_parameter('camera_fov', 1.0).value
         self.camera_range = self.declare_parameter('camera_range', 3.0).value
+        self.camera_min_range = self.declare_parameter('camera_min_range', 0.6).value
+        self.look_time = self.declare_parameter('look_time', 2.0).value
         self.goal_timeout = self.declare_parameter('goal_timeout', 60.0).value
         self.home_tolerance = self.declare_parameter('home_tolerance', 0.35).value
         self.limits = Limits(**{
@@ -65,11 +67,11 @@ class MissionManager(Node):
         self.goal_id = 0
         self.goal_active = False
         self.goal_since = 0.0
+        self.goal_ended = 0.0
         self.goal_result = None
         self.failures = 0
         self.last_command = -1e9
         self.idle_since = None
-        self.retried = False
 
         px4 = QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT,
                          durability=DurabilityPolicy.TRANSIENT_LOCAL)
@@ -210,6 +212,7 @@ class MissionManager(Node):
         if goal_id == self.goal_id and self.goal_active:
             self.goal_active = False
             self.goal_handle = None
+            self.goal_ended = self.now()
             self.goal_result = future.result().status == GoalStatus.STATUS_SUCCEEDED
 
     def cancel_goal(self):
@@ -231,7 +234,7 @@ class MissionManager(Node):
         self.ground_z = self.z
         self.explorer = Explorer(
             pose, self.arena, robot_radius=self.robot_radius, camera_fov=self.camera_fov,
-            camera_range=self.camera_range)
+            camera_range=self.camera_range, camera_min_range=self.camera_min_range)
         msg = PoseStamped()
         msg.header.frame_id = 'map'
         msg.header.stamp = self.get_clock().now().to_msg()
@@ -347,9 +350,11 @@ class MissionManager(Node):
                 self.next_goal(pose)
             return
         if self.goal_result is not None:
-            # Arrived (or failed) and the target is still not resolved: another
-            # visit would not help.
             if not self.explorer.target_done():
+                # Let the camera look and the map, which lags, catch up.
+                if self.goal_result and self.now() - self.goal_ended < self.look_time:
+                    return
+                # Still not resolved: another visit would not help.
                 self.explorer.give_up_on_target()
             self.goal_result = None
         self.next_goal(pose)
@@ -369,10 +374,8 @@ class MissionManager(Node):
             self.idle_since = self.now()
         if self.now() - self.idle_since < 3.0:
             return
-        if not self.retried:
-            self.retried = True
+        if self.explorer.retry_blocked():
             self.idle_since = None
-            self.explorer.retry_blocked()
         else:
             self.enter('RETURN', f'search complete, {self.explorer.coverage():.0%} seen')
 

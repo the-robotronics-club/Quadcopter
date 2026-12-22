@@ -118,3 +118,38 @@ def test_never_plans_outside_the_arena():
         explorer.mark_seen(*goal)
         explorer.give_up_on_target()
     assert goal is None
+
+
+def test_distances_match_a_plain_flood_fill():
+    """The compiled search must agree with the obvious slow one."""
+    explorer = Explorer((0.0, 0.0, 0.0), (-1.0, 3.0, -2.0, 2.0), robot_radius=0.15)
+    random = np.random.default_rng(1)
+    explorer.state[:] = np.where(random.random(explorer.state.shape) < 0.02, 2, 1)
+    start = explorer.cell(0.0, 0.0)
+    explorer.state[start[0] - 4:start[0] + 5, start[1] - 4:start[1] + 5] = 1
+    distance, clearance = explorer._distances(start)
+    passable = (explorer.state == 1) & (clearance >= 0.15)
+    expected, edge, steps = np.full(distance.shape, -1), {start}, 0
+    while edge:
+        for cell in edge:
+            expected[cell] = steps
+        steps += 1
+        edge = {(x + dx, y + dy) for x, y in edge
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))
+                if 0 <= x + dx < explorer.size and 0 <= y + dy < explorer.size
+                and passable[x + dx, y + dy] and expected[x + dx, y + dy] < 0}
+    assert steps > 20
+    assert np.array_equal(distance, expected)
+
+
+def test_abandoned_targets_are_retried_only_after_progress():
+    """Retrying must continue while it helps, and must not go on for ever."""
+    explorer = Explorer((0.0, 0.0, 0.0), (-1.0, 5.0, -2.0, 2.0))
+    explorer.state[:] = FREE
+    assert not explorer.retry_blocked()             # nothing was abandoned
+    for yaw, worthwhile in ((0.0, True), (0.0, False), (2.0, True), (2.0, False)):
+        for _ in range(explorer.looks):
+            explorer.mark_seen(0.0, 0.0, yaw)
+        explorer.blocked[:3] = True
+        assert explorer.retry_blocked() == worthwhile
+        assert explorer.blocked.any() != worthwhile

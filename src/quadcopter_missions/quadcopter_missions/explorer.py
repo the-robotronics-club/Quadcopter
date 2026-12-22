@@ -7,11 +7,12 @@ space the camera has not seen, or any frontier with the unknown. No ROS
 dependencies.
 """
 
-from collections import deque
 import math
 
 import cv2
 import numpy as np
+from scipy.sparse import csr_matrix
+from scipy.sparse.csgraph import dijkstra
 
 UNKNOWN, FREE, OCCUPIED = 0, 1, 2
 
@@ -44,6 +45,7 @@ class Explorer:
         self.arena = ((forward > arena[0]) & (forward < arena[1])
                       & (left > arena[2]) & (left < arena[3]))
         self.target = None
+        self.seen_at_retry = 0
 
     def cell(self, x, y):
         """Return the grid index of a map point."""
@@ -134,18 +136,14 @@ class Explorer:
             if gaps.min() * self.resolution > 0.6:
                 return distance, clearance
             start = tuple(near[gaps.argmin()])
-        distance[start] = 0
-        queue = deque([start])
-        steps = ((1, 0), (-1, 0), (0, 1), (0, -1))
-        while queue:
-            cx, cy = queue.popleft()
-            d = distance[cx, cy] + 1
-            for dx, dy in steps:
-                nx, ny = cx + dx, cy + dy
-                if (0 <= nx < self.size and 0 <= ny < self.size
-                        and passable[nx, ny] and distance[nx, ny] < 0):
-                    distance[nx, ny] = d
-                    queue.append((nx, ny))
+        index = np.cumsum(passable).reshape(passable.shape) - 1
+        ahead, beside = passable[1:] & passable[:-1], passable[:, 1:] & passable[:, :-1]
+        a = np.concatenate([index[:-1][ahead], index[:, :-1][beside]])
+        b = np.concatenate([index[1:][ahead], index[:, 1:][beside]])
+        count = int(passable.sum())
+        graph = csr_matrix((np.ones(len(a), np.float32), (a, b)), shape=(count, count))
+        steps = dijkstra(graph, directed=False, indices=index[start], unweighted=True)
+        distance[passable] = np.where(np.isfinite(steps), steps, -1)
         return distance, clearance
 
     def _viewpoints(self, cells, reachable, distance):
@@ -167,8 +165,17 @@ class Explorer:
         return None
 
     def retry_blocked(self):
-        """Give targets that were abandoned one more chance."""
+        """
+        Give abandoned targets another chance; return False if that is pointless.
+
+        It is pointless when nothing new was seen since the previous time.
+        """
+        seen = int((self.seen & (self.state == FREE)).sum())
+        if (seen - self.seen_at_retry) * self.resolution ** 2 < 0.5 or not self.blocked.any():
+            return False
+        self.seen_at_retry = seen
         self.blocked[:] = False
+        return True
 
     def next_goal(self, x, y, min_cells=100, min_frontier=10):
         """Return (x, y, yaw) of the next viewpoint, or None when finished."""
@@ -195,10 +202,10 @@ class Explorer:
             (ax, ay), ix, iy = view
             # Prefer near viewpoints with some room around them.
             cost = (distance[ix, iy] * self.resolution
-                    + 2.0 * np.maximum(0.0, 0.7 - clearance[ix, iy]))
+                    + 6.0 * np.maximum(0.0, 0.7 - clearance[ix, iy]))
             i = int(cost.argmin())
             area = len(cells) * self.resolution ** 2
-            score = cost[i] - 0.8 * math.sqrt(area)
+            score = cost[i] - 0.2 * math.sqrt(area)
             if best is None or score < best[0]:
                 best = (score, (ix[i], iy[i]), (ax, ay), cells)
         if best is None:

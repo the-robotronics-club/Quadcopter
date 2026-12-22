@@ -2,7 +2,7 @@
 Fly the whole mission in Gazebo Ignition (Fortress) with PX4 SITL.
 
 Without a world argument a maze with survivors is generated; change it with
-maze_seed. GPS and compass are off unless gps:=true.
+maze_seed and difficulty. GPS and compass are off unless gps:=true.
 """
 
 import os
@@ -15,9 +15,22 @@ from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
+from quadcopter_bringup.drones import DRONES
 from quadcopter_bringup.maze_world import generate
 
 WORK = os.path.expanduser('~/.ros/quadcopter_sim')
+
+# Every entry is also a launch argument, so one factor can be changed at a time.
+LEVELS = {
+    'easy': {'grid_cell': '2.0', 'size': '5x4', 'rooms': '0', 'loops': '2', 'wall': '0.1',
+             'survivors': '4', 'poses': 'photo', 'noise': 'false', 'drone': 'x500'},
+    'medium': {'grid_cell': '2.0', 'size': '7x7', 'rooms': '0', 'loops': '6', 'wall': '0.1',
+               'survivors': '6', 'poses': 'people', 'noise': 'true', 'drone': 'x500'},
+    # The competition arena: 15 x 15 m, 1 m corridors and nine 2 x 2 m rooms.
+    'hard': {'grid_cell': '1.0', 'size': '15x15', 'rooms': '9', 'loops': '25',
+             'wall': '0.02', 'survivors': '6', 'poses': 'people', 'noise': 'true',
+             'drone': 'compact'},
+}
 
 
 def read_params(path):
@@ -34,7 +47,8 @@ def read_params(path):
 def start(context):
     """Build everything that depends on the argument values."""
     def value(name):
-        return LaunchConfiguration(name).perform(context)
+        given = LaunchConfiguration(name).perform(context)
+        return given or LEVELS[LaunchConfiguration('difficulty').perform(context)].get(name, '')
 
     def flag(name):
         return value(name).lower() == 'true'
@@ -44,14 +58,24 @@ def start(context):
     if not os.path.exists(os.path.join(px4, 'bin', 'px4')):
         raise RuntimeError(f'No PX4 SITL build in {px4}. Run "make px4_sitl_default" in '
                            'PX4-Autopilot, or pass px4_dir:=/path/to/PX4-Autopilot')
+    model = value('model') or 'yolo11s.onnx'
+    detector = {}
+    if value('poses') == 'people' and not value('model'):
+        # General models miss people lying down; this one was trained on them.
+        model = os.path.join(get_package_share_directory('survivor_detection'), 'models',
+                             'survivor_pose.pt')
+        detector = {'confidence': '0.45', 'image_size': '640', 'enhance': 'false'}
     actions = []
     world, arena, cell = value('world'), value('arena'), value('grid_cell')
     if not world:
         # Importing the pip build of OpenCV points Qt at its own plugins, which
         # would crash RViz and the Gazebo window. Undo that before starting them.
         environment = dict(os.environ)
-        world, maze = generate(os.path.join(WORK, 'maze'), cell=float(cell),
-                               seed=int(value('maze_seed')))
+        columns, rows = (int(v) for v in value('size').split('x'))
+        world, maze = generate(
+            os.path.join(WORK, 'maze'), columns, rows, float(cell), int(value('maze_seed')),
+            int(value('loops')), int(value('survivors')), rooms=int(value('rooms')),
+            poses=value('poses'), thickness=float(value('wall')))
         os.environ.clear()
         os.environ.update(environment)
         arena = str([float(v) for v in maze['arena']])
@@ -59,6 +83,7 @@ def start(context):
     with open(world) as f:
         world_name = f.read().split('<world name="')[1].split('"')[0]
 
+    drone = DRONES[value('drone')]
     params = {
         # Outputs go through PX4's MAVLink simulator port, not its gz plugin.
         'SIM_GZ_EN': '0', 'PWM_MAIN_FUNC1': '101', 'PWM_MAIN_FUNC2': '102',
@@ -72,8 +97,9 @@ def start(context):
     }
     if not flag('gps'):
         params.update(read_params(os.path.join(share, 'config', 'px4_gps_denied.params')))
+    params.update(drone['px4'])
     # A private working directory keeps these parameters out of other PX4 sims.
-    rootfs = os.path.join(WORK, 'px4_gps' if flag('gps') else 'px4')
+    rootfs = os.path.join(WORK, f"px4_{value('drone')}" + ('_gps' if flag('gps') else ''))
     os.makedirs(rootfs, exist_ok=True)
     environment = {f'PX4_PARAM_{name}': v for name, v in params.items()}
     environment.update({'PX4_SIMULATOR': 'ignition', 'PX4_SIM_MODEL': 'x500',
@@ -86,9 +112,13 @@ def start(context):
 
     return actions + [
         include('x500_nav2.launch.py', {
-            'world': world, 'px4_dir': value('px4_dir'), 'headless': value('headless')}),
+            'world': world, 'px4_dir': value('px4_dir'), 'headless': value('headless'),
+            'drone': value('drone'), 'noise': value('noise')}),
         Node(package='px4_ignition_bridge', executable='px4_ignition_bridge', output='screen',
-             arguments=['--world', world_name] + (['--gps'] if flag('gps') else [])),
+             arguments=['--world', world_name, '--model', drone['model'],
+                        '--min-speed', str(drone['motor_speed'][0]),
+                        '--max-speed', str(drone['motor_speed'][1])]
+             + (['--gps'] if flag('gps') else [])),
         ExecuteProcess(cmd=[os.path.join(px4, 'bin', 'px4'), '-d', '-w', rootfs,
                             os.path.join(px4, 'etc')],
                        additional_env=environment, cwd=rootfs, output='screen', name='px4'),
@@ -96,8 +126,12 @@ def start(context):
                        name='xrce_agent', condition=IfCondition(value('agent'))),
         include('mission.launch.py', {
             'use_sim_time': 'true', 'arena': arena, 'grid_cell': cell,
-            'odometry': 'none' if flag('gps') else 'lidar', 'model': value('model'),
-            'detector': value('detector')}),
+            'odometry': 'none' if flag('gps') else 'lidar', 'model': model,
+            'detector': value('detector'), **detector,
+            'robot_radius': str(drone['robot_radius']), 'clearance': str(drone['clearance']),
+            'camera_min_range': str(drone['camera_min_range']),
+            'lidar_x': str(drone['lidar'][0]),
+            'lidar_min_range': str(drone['lidar_min_range'])}),
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(
                 os.path.join(share, 'launch', 'ground_station.launch.py')),
@@ -113,14 +147,23 @@ def generate_launch_description():
         ('px4_dir', px4, 'PX4-Autopilot directory with a px4_sitl_default build'),
         ('world', '', 'World file; empty generates a maze'),
         ('maze_seed', '3', 'Layout of the generated maze'),
-        ('grid_cell', '2.0', 'Grid box size, and cell size of the generated maze'),
+        ('difficulty', 'easy', 'easy, medium or hard; sets the arguments left empty below'),
+        ('grid_cell', '', 'Grid box size, and cell size of the generated maze, in metres'),
+        ('size', '', 'Maze size in cells, e.g. 15x15'),
+        ('rooms', '', 'Number of rooms of 2 x 2 cells'),
+        ('loops', '', 'Extra openings between corridors'),
+        ('wall', '', 'Wall thickness in metres'),
+        ('survivors', '', 'Number of survivors, up to 6'),
+        ('poses', '', 'photo: standing cut-outs; people: 3D, most sitting or lying down'),
+        ('noise', '', 'true adds lidar and camera noise'),
+        ('drone', '', 'x500, or compact: 0.41 m wide with propeller guards'),
         ('arena', '[-1.0, 15.0, -15.0, 15.0]', 'Search area when world is given'),
         ('gps', 'false', 'Let PX4 use simulated GPS and compass'),
         ('headless', 'false', 'Run without the Gazebo window'),
         ('rviz', 'true', 'Open the RViz ground station'),
         ('agent', 'true', 'Start the MicroXRCE-DDS agent'),
         ('detector', 'true', 'Run the survivor detector'),
-        ('model', 'yolo11s.onnx', 'Detector weights'),
+        ('model', '', 'Detector weights; empty picks one that suits the survivors'),
     ]
     return LaunchDescription(
         [DeclareLaunchArgument(n, default_value=d, description=t) for n, d, t in arguments]

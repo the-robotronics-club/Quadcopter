@@ -966,9 +966,10 @@ def main():
     p.add_argument("--object-max-size", type=float, default=0.6,
                     help="Maximum obstacle footprint side length (m)")
     p.add_argument("--model-name", type=str, default="generated_floorplan")
-    p.add_argument("--world", action="store_true",
+    p.add_argument("--world", action="store_true", default=True,
                     help="Wrap the model in a full <world> (ground_plane + sun) "
-                         "instead of exporting a bare <model>")
+                         "instead of exporting a bare <model> (default: True, "
+                         "required for Ignition Gazebo)")
     p.add_argument("--out", type=str, default="floorplan.sdf", help="Output SDF path")
     p.add_argument("--preview", type=str, default=None,
                     help="Optional PNG path for a 3D matplotlib preview")

@@ -1,0 +1,939 @@
+% =============================================================================
+%  AeroXMD -- NIDAR 2026-27 -- Phase 3A Online Progress Review (Round 1)
+%  Problem Statement 2: NIDAR AirMouse  |  Team ID N2621827
+%  Compile: pdfLaTeX (run twice -- overlays use "remember picture").
+%           Overleaf: set Compiler = pdfLaTeX, Main document = main.tex
+%
+%  REVISION: confirmed technology selections incorporated
+%    F450 frame | PX4 | RGB camera | YDLIDAR G2 | slam_toolbox | explore_lite
+%  These are SELECTED components. Nothing in this deck claims they are integrated,
+%  tested or flown. Unresolved interfaces stay marked TBD.
+%
+%  HOW TO READ THE STATUS TAGS USED THROUGHOUT THIS DECK
+%    BRIEF     = stated in the official Mission Brief (primary source)
+%    PROPOSED  = our design intent / selection -- NOT yet implemented or tested
+%    REPO      = exists in the club repository (the-robotronics-club/Quadcopter);
+%                verify before presenting as team-owned / flown / tested
+%    TBD       = detail we must supply or decide (clearly marked, amber)
+%  No performance figure, test result or novelty claim appears in this deck.
+%  Search this file for  "TODO-TEAM"  to find every placeholder you must fill.
+% =============================================================================
+\PassOptionsToPackage{table}{xcolor}
+\documentclass[aspectratio=169,10pt,t]{beamer}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[scaled=.95]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{microtype}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds,shapes.geometric,patterns}
+\usepackage{booktabs,array,tabularx,graphicx,ragged2e}
+
+% ------------------------------------------------------------------ palette
+\definecolor{bgnavy}{HTML}{0A0F1C}
+\definecolor{pnl}{HTML}{111B30}
+\definecolor{pnl2}{HTML}{172542}
+\definecolor{ln}{HTML}{2B3E63}
+\definecolor{cy}{HTML}{22D3EE}
+\definecolor{ebl}{HTML}{3B82F6}
+\definecolor{ink}{HTML}{F1F5F9}
+\definecolor{mu}{HTML}{94A3B8}
+\definecolor{mu2}{HTML}{CBD5E1}
+\definecolor{amb}{HTML}{F5B544}
+\definecolor{grn}{HTML}{34D399}
+\definecolor{alr}{HTML}{F87171}
+
+\setbeamercolor{normal text}{fg=ink,bg=bgnavy}
+\setbeamercolor{background canvas}{bg=bgnavy}
+\setbeamercolor{structure}{fg=cy}
+\setbeamertemplate{navigation symbols}{}
+\setbeamersize{text margin left=10mm,text margin right=10mm}
+\setbeamertemplate{itemize item}{\textcolor{cy}{\scriptsize$\bullet$}}
+\setbeamertemplate{itemize subitem}{\textcolor{mu}{\scriptsize$\circ$}}
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setlength{\leftmargini}{1.1em}
+\setbeamertemplate{blocks}[default]
+\hyphenpenalty=10000 \exhyphenpenalty=10000 \tolerance=3000 \emergencystretch=2em
+
+% ----------------------------------------------------------------- helpers
+\newcommand{\sep}{\;\textperiodcentered\;}
+\newcommand{\by}{\ensuremath{\times}}
+\newcommand{\fsxs}{\fontsize{5.5}{6.6}\selectfont}
+\newcommand{\fss}{\fontsize{6.5}{7.8}\selectfont}
+\newcommand{\fsm}{\fontsize{7.5}{9}\selectfont}
+\newcommand{\fsl}{\fontsize{9}{11}\selectfont}
+% component names (write \slam\ or \exl\ when a space must follow)
+\newcommand{\slam}{slam\_toolbox}
+\newcommand{\exl}{explore\_lite}
+
+% status tags (inline, robust inside nodes and tables)
+\newcommand{\tg}[2]{{\setlength{\fboxsep}{1pt}\setlength{\fboxrule}{.3pt}%
+  \fcolorbox{#1}{pnl}{\textcolor{#1}{\fontsize{4.6}{5}\selectfont\bfseries\,#2\,}}}}
+\newcommand{\tBrief}{\tg{mu2}{BRIEF}}
+\newcommand{\tProp}{\tg{cy}{PROPOSED}}
+\newcommand{\tRepo}{\tg{grn}{REPO}}
+\newcommand{\tTbd}{\tg{amb}{TBD}}
+% amber placeholder text; braces around the brackets stop TeX/TikZ treating "[" as an optional argument
+
+% replaceable image: drops in img/<file> if present, else shows a labelled box
+\newcommand{\imgph}[4]{%  {file}{width}{height}{label}
+  \IfFileExists{#1}{\includegraphics[width=#2,height=#3,keepaspectratio]{#1}}{%
+  \begin{tikzpicture}
+    \draw[amb,dash pattern=on 2pt off 2pt,line width=.5pt,rounded corners=2pt,fill=pnl] (0,0) rectangle (#2,#3);
+    \node[anchor=center,align=center,text=amb,font=\fontsize{5.5}{6.6}\selectfont,inner sep=0] at (current bounding box.center)
+      {\textbf{IMAGE PLACEHOLDER}\\[.5mm]#4\\[.5mm]{\color{mu}\texttt{#1}}};
+  \end{tikzpicture}}}
+
+% numbered callout bubble (GCS slide)
+\newcommand{\callout}[3]{\node[circle,fill=cy,text=bgnavy,font=\fontsize{5}{5}\selectfont\bfseries,inner sep=1.2pt] at (#1,#2) {#3};}
+
+% ------------------------------------------------------------ TikZ styles
+\tikzset{
+  panel/.style={draw=ln,fill=pnl,rounded corners=2pt,line width=.5pt},
+  blk/.style={panel,align=center,font=\fontsize{6.5}{7.8}\selectfont,inner sep=3pt,text=ink},
+  cyb/.style={blk,draw=cy,line width=.7pt},
+  grnb/.style={blk,draw=grn},
+  tbd/.style={blk,draw=amb,dash pattern=on 2pt off 1.6pt,line width=.6pt},
+  ghost/.style={draw=ln,rounded corners=3pt,line width=.5pt,fill=pnl!60},
+  arr/.style={-{Stealth[length=1.5mm,width=1.1mm]},cy!85,line width=.6pt},
+  arrs/.style={-{Stealth[length=1.1mm,width=.9mm]},cy!85,line width=.55pt},
+  arr2/.style={{Stealth[length=1.5mm,width=1.1mm]}-{Stealth[length=1.5mm,width=1.1mm]},cy!85,line width=.6pt},
+  abt/.style={-{Stealth[length=1.5mm,width=1.1mm]},alr,line width=.6pt,dash pattern=on 2.4pt off 1.6pt},
+  abtd/.style={{Stealth[length=1.3mm,width=1mm]}-{Stealth[length=1.3mm,width=1mm]},amb,line width=.6pt,dash pattern=on 2.4pt off 1.6pt},
+  txt/.style={anchor=north west,inner sep=0,align=left,font=\fontsize{6.5}{7.8}\selectfont},
+  lbl/.style={font=\fontsize{5.5}{6.6}\selectfont,text=mu,inner sep=1pt,align=left},
+  hdr/.style={font=\fontsize{5.5}{6.6}\selectfont\bfseries,text=cy,inner sep=0pt},
+  wall/.style={line width=1.3pt,ln!50!mu,line cap=round},
+  exwall/.style={line width=1.3pt,mu2,line cap=round},
+}
+
+% simplified top-view guarded quadrotor (unit ~ 2.2 wide); use \pic[scale=..]{drone}
+\tikzset{pics/drone/.style={code={
+  \foreach \sx/\sy in {-1/-1,1/-1,-1/1,1/1}{\draw[cy,line width=.9pt] (0,0) -- (\sx*.85,\sy*.85);}
+  \foreach \sx/\sy in {-1/-1,1/-1,-1/1,1/1}{
+    \begin{scope}[shift={(\sx*.85,\sy*.85)}]
+      \draw[cy,line width=.8pt,fill=cy!14] (0,0) circle (.5);
+      \draw[white!60,line width=.45pt] (-.34,0) -- (.34,0);
+      \draw[white!60,line width=.45pt] (0,-.34) -- (0,.34);
+      \fill[cy] (0,0) circle (.05);
+    \end{scope}}
+  \draw[cy,line width=.8pt,fill=pnl2,rounded corners=1.5pt] (-.32,-.22) rectangle (.32,.22);
+  \fill[ebl] (.34,0) circle (.07);
+}}}
+
+% -------- illustrative 6x6 maze (generated; NOT the real arena layout) --------
+% 1 unit = 1 grid cell. Entry/exit gap at bottom of cell (1,0). Cell (x,y) -> label
+% column A..F = x, row 1..6 = y+1.
+\newcommand{\mazewalls}{%
+ \draw (0,3)--(3,3); \draw (4,3)--(5,3); \draw (1,1)--(5,1); \draw (1,2)--(2,2);
+ \draw (3,2)--(4,2); \draw (1,4)--(5,4); \draw (3,5)--(6,5); \draw (0,0)--(1,0);
+ \draw (2,0)--(6,0); \draw (0,6)--(6,6); \draw (1,1)--(1,2); \draw (1,5)--(1,6);
+ \draw (2,0)--(2,1); \draw (2,4)--(2,5); \draw (3,2)--(3,4); \draw (5,1)--(5,3);
+ \draw (0,0)--(0,6); \draw (6,0)--(6,6);}
+% walls bordering cells the drone has already "seen" (GCS illustration)
+\newcommand{\exwalls}{%
+ \draw (0,0)--(1,0); \draw (0,3)--(3,3); \draw (4,3)--(5,3); \draw (1,1)--(5,1);
+ \draw (1,2)--(2,2); \draw (3,2)--(4,2); \draw (3,4)--(4,4); \draw (0,0)--(0,3);
+ \draw (1,1)--(1,2); \draw (2,0)--(2,1); \draw (3,2)--(3,4); \draw (5,1)--(5,3);}
+\newcommand{\exfill}{%
+ \fill (0,0) rectangle (1,1); \fill (0,1) rectangle (1,2); \fill (0,2) rectangle (1,3);
+ \fill (1,0) rectangle (2,1); \fill (1,1) rectangle (2,2); \fill (1,2) rectangle (2,3);
+ \fill (2,1) rectangle (3,2); \fill (2,2) rectangle (3,3); \fill (3,1) rectangle (4,2);
+ \fill (3,2) rectangle (4,3); \fill (3,3) rectangle (4,4); \fill (4,1) rectangle (5,2);
+ \fill (4,2) rectangle (5,3);}
+\newcommand{\crumb}{(1.5,0.5)--(0.5,0.5)--(0.5,1.5)--(0.5,2.5)--(1.5,2.5)--(2.5,2.5)--(2.5,1.5)--(1.5,1.5)--(2.5,1.5)--(3.5,1.5)--(4.5,1.5)--(4.5,2.5)--(3.5,2.5)--(3.5,3.5)}
+
+% ------------------------------------------------ frame title + footer chrome
+\setbeamertemplate{frametitle}{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north west,inner sep=0] at ([xshift=10mm,yshift=-5.2mm]current page.north west)
+      {\parbox{140mm}{\raggedright
+        {\color{cy}\bfseries\fontsize{5.8}{7}\selectfont\MakeUppercase{\insertsection}}\\[.4mm]
+        {\color{ink}\bfseries\fontsize{13}{15}\selectfont\insertframetitle}}};
+    \draw[cy,line width=.7pt] ([xshift=10mm,yshift=-14.6mm]current page.north west) -- ++(9mm,0);
+  \end{tikzpicture}\vskip 9mm}
+\setbeamertemplate{footline}{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=south west,inner sep=0,text=mu] at ([xshift=10mm,yshift=3mm]current page.south west)
+      {\fontsize{5}{6}\selectfont AeroXMD\sep Team ID N2621827\sep NIDAR 2026--27\sep PS2 NIDAR AirMouse\sep Phase 3A Progress Review};
+    \node[anchor=south east,inner sep=0,text=mu] at ([xshift=-10mm,yshift=3mm]current page.south east)
+      {\fontsize{5.5}{6}\selectfont\insertframenumber};
+  \end{tikzpicture}}
+
+\title{NIDAR AirMouse}
+\author{AeroXMD}
+\date{}
+
+\begin{document}
+
+% NOTE ON LISTS: inside \foreach lists, commas are written {,} and slashes \slash so they are not
+% treated as list separators. Do the same if you edit those lists.
+
+% ============================================================================
+%  1  TITLE
+% ============================================================================
+% SPEAKER NOTES (~0:30): Introduce team + ID. One-sentence promise: "We propose a fully onboard,
+% GPS-free drone that maps the maze, tags survivors by grid cell, and reports live to one operator
+% who can only press START or ABORT." Be upfront: this is a Phase 3A *progress review*, and every
+% slide separates PROPOSED from DOCUMENTED. The maze on this slide is illustrative, not the arena.
+\begin{frame}[plain]
+\begin{tikzpicture}[remember picture,overlay]
+  \shade[inner color=cy!8,outer color=bgnavy] ([xshift=-3.6cm,yshift=.2cm]current page.east) circle (4.6cm);
+  % illustrative maze (right) -- generated layout, NOT the real arena
+  \begin{scope}[shift={([xshift=2.0cm,yshift=-2.3cm]current page.center)},scale=.80]
+    \begin{scope}[wall]\mazewalls\end{scope}
+    \draw[cy!45,line width=.7pt,dash pattern=on 2pt off 2pt,rounded corners=2pt] (1.5,-.3)--(1.5,.5)--\crumb;
+    \node[font=\fontsize{5}{6}\selectfont\bfseries,text=cy,anchor=north] at (1.5,-.2) {ENTRY / EXIT};
+    \foreach \x/\y in {2.5/3.5,0.5/5.5,5.5/5.5}{
+      \draw[amb,dash pattern=on 1.4pt off 1.2pt,line width=.55pt] (\x,\y) circle (.22);
+      \node[text=amb,font=\fontsize{6}{7}\selectfont\bfseries] at (\x,\y) {?};}
+    \fill[cy!16] (3.5,3.5)--(4.35,4.15)--(4.35,2.85)--cycle;
+    \pic[scale=.26] at (3.5,3.5) {drone};
+  \end{scope}
+  \node[anchor=north west,inner sep=0,text=mu,font=\fontsize{4.8}{5.5}\selectfont] at ([xshift=-4.8cm,yshift=1.35cm]current page.south east) {};
+  % left text block
+  \node[anchor=north west,inner sep=0,text=cy] at ([xshift=10mm,yshift=-11mm]current page.north west)
+    {\fontsize{6}{7}\selectfont\bfseries NIDAR 2026--27\sep PHASE 3A\sep ONLINE PROGRESS REVIEW\,--\,ROUND 1};
+  \node[anchor=north west,inner sep=0,text=ink] at ([xshift=10mm,yshift=-18mm]current page.north west)
+    {\fontsize{34}{36}\selectfont\bfseries AirMouse};
+  \node[anchor=north west,inner sep=0,text=mu2,text width=8cm,align=left] at ([xshift=10mm,yshift=-32mm]current page.north west)
+    {\fontsize{10.5}{13.5}\selectfont Autonomous GPS-denied indoor search,\\ mapping and survivor localisation\\[1.2mm]{\color{cy}\bfseries Concept proposal}};
+  \draw[cy,line width=.8pt] ([xshift=10mm,yshift=-50mm]current page.north west) -- ++(10mm,0);
+  \node[anchor=north west,inner sep=0,text=mu2,text width=8cm,align=left] at ([xshift=10mm,yshift=-54mm]current page.north west)
+    {\fontsize{7.5}{10}\selectfont Problem Statement 2\,--\,NIDAR AirMouse\\ Track 1\,--\,Drone Innovation};
+  \node[anchor=north west,inner sep=0,align=left,text width=8.6cm] at ([xshift=10mm,yshift=-65mm]current page.north west)
+    {{\fontsize{14}{16}\selectfont\bfseries Team AeroXMD}\\[1mm]
+     \fontsize{7.5}{10}\selectfont\color{mu2}Team ID\;\textbf{\color{cy}N2621827}\\[.6mm]
+     \ph{Team Lead: Reman Dey}\\ \ph{Institute: Indian Institute of Technology Mandi}};
+\end{tikzpicture}
+\end{frame}
+
+% ============================================================================
+%  2  SCENARIO
+% ============================================================================
+% SPEAKER NOTES (~1:00): Left chain, top to bottom: collapse -> no GPS -> what rescuers need.
+% Right tiles: these numbers are the contract -- every one is quoted from the Mission Brief, none
+% is ours. Land the point: success is a *usable map with tagged survivors, fast*, not just "flying
+% inside". Mention the tag legend once; it recurs on every slide.
+\section{01\;/\;Rescue scenario}
+\begin{frame}[t]{Rescuers cannot go in. The drone has to.}
+\begin{tikzpicture}
+  % left chain
+  \node[blk,anchor=north west,text width=6.4cm,align=left,inner sep=4.5pt] (c0) at (0,6.2)
+    {{\fsm\bfseries Earthquake or collapse: passages unsafe to enter}\\[.5mm]
+     {\fss\color{mu2}Debris, damaged structure, low visibility and risk of further collapse. Survivors may be trapped in different rooms; locations unknown.}};
+  \node[blk,anchor=north west,text width=6.4cm,align=left,inner sep=4.5pt] (c1) at (0,4.55)
+    {{\fsm\bfseries No GPS inside the building}\\[.5mm]
+     {\fss\color{mu2}An autonomous aerial system must enter, navigate corridors and rooms, and find survivors without external positioning.}};
+  \node[cyb,anchor=north west,text width=6.4cm,align=left,inner sep=4.5pt,fill=pnl2] (c2) at (0,2.9)
+    {{\fsm\bfseries\color{cy}What rescuers need}\\[.5mm]
+     {\fss\color{mu2}A usable 2D map with the location of each survivor tagged, in the shortest possible time.}};
+  \draw[arr] ([xshift=.7cm]c0.south west) -- ([xshift=.7cm]c1.north west);
+  \draw[arr] ([xshift=.7cm]c1.south west) -- ([xshift=.7cm]c2.north west);
+  % right tiles: numbers straight from the Brief
+  \foreach \k/\n/\d in {
+     0/6/survivors at most{,} in different rooms,
+     1/{15\,\by\,15 m}/maximum arena{,} covered top (net),
+     2/{$\geq$\,1 m}/corridor width{;} 8 ft clearance,
+     3/{30 min}/maximum flight{,} take-off to exit,
+     4/{10 kg}/maximum all-up weight{,} all included,
+     5/0/GPS{,} external network{,} manual control}{
+    \pgfmathtruncatemacro{\col}{mod(\k,2)}\pgfmathtruncatemacro{\row}{int(\k/2)}
+    \pgfmathsetmacro{\xx}{7.25+\col*3.45}\pgfmathsetmacro{\yy}{6.2-\row*1.5}
+    \node[blk,anchor=north west,minimum width=3.3cm,minimum height=1.3cm,inner sep=4pt,align=left,text width=2.95cm] at (\xx,\yy)
+      {{\fontsize{15}{17}\selectfont\bfseries\color{cy}\n}\\[.3mm]{\fss\color{mu2}\d}};}
+  \node[anchor=north west,inner sep=0,text width=6.6cm,align=left,text=mu] at (7.25,1.65)
+    {\fsxs\tBrief\ Every number here is quoted from the Mission Brief (sections 1--4 and 7). ``Manual control'' means anything beyond START / ABORT.};
+  % legend
+  \node[anchor=north west,inner sep=0,text=mu2,text width=14cm,align=left] at (0,.85)
+    {\fsxs\textbf{Status tags}\hspace{2mm}\tBrief\ in Mission Brief\hspace{2.5mm}\tProp\ our intent, not yet built or tested\hspace{2.5mm}\tRepo\ in club repository\hspace{2.5mm}\tTbd\ to supply or decide};
+\end{tikzpicture}
+\end{frame}
+
+% ============================================================================
+%  3  CORE IDEA
+% ============================================================================
+% SPEAKER NOTES (~1:00): The whole proposal in one sentence: everything the Brief requires happens
+% ONBOARD during flight (Brief S4: no post-flight processing; S7: no external network). The GCS is a
+% *display*; the operator is a *starter/aborter*. Walk the five-stage loop using the SELECTED parts:
+% an RGB camera and a YDLIDAR G2 sense; slam_toolbox builds the 2D map; explore_lite proposes frontier
+% goals; a navigation layer and a PX4 control interface (both still TBD) turn goals into flight.
+% Say plainly: these are selected, not yet integrated or flown. slam_toolbox needs an odometry / TF
+% input (source TBD) and is not complete aerial state estimation; explore_lite only proposes goals, it
+% does not control PX4. Then the survivor branch. Do NOT claim novelty -- we claim fitness to the Brief.
+\section{02\;/\;Proposed solution}
+\begin{frame}[t]{One loop, entirely onboard: sense, map, decide, act}
+\begin{tikzpicture}
+  \node[anchor=north west,text width=14cm,inner sep=0,text=mu2,align=left] at (0,6.25)
+    {\footnotesize Localisation, mapping, detection and planning all run \textbf{on the drone, in flight}. The Ground Control Station (GCS) only receives and displays; the operator may only \textbf{START} or \textbf{ABORT}.\;\tBrief\;\tProp};
+  \node[anchor=north west,text width=14cm,inner sep=0,text=mu,align=left] at (0,5.4)
+    {\fss Selected: F450\sep PX4\sep RGB camera\sep YDLIDAR G2\sep \slam\sep \exl\;\tProp\ not yet integrated or flown};
+  \foreach \i/\t/\s in {0/SENSE/RGB camera{,} YDLIDAR G2{,} IMU,
+                        1/ESTIMATE/odometry + TF (source TBD),
+                        2/MAP/\slam\ 2D occupancy grid,
+                        3/DECIDE/\exl\ frontier goals{;} navigation TBD,
+                        4/ACT/control interface (TBD) to PX4}{
+    \pgfmathsetmacro{\xx}{\i*2.85}
+    \node[cyb,minimum width=2.45cm,minimum height=1.35cm,anchor=south west,text width=2.2cm,inner sep=3pt] (s\i) at (\xx,3.4)
+      {{\fontsize{9}{10}\selectfont\bfseries\color{cy}\t}\\[.6mm]{\fss\color{mu2}\s}};
+    \node[font=\fontsize{5.5}{6}\selectfont,text=mu,anchor=north west,inner sep=0] at (\xx+.1,4.7) {0\i};}
+  \foreach \i/\j in {0/1,1/2,2/3,3/4}{\draw[arr] (s\i.east) -- (s\j.west);}
+  \draw[arr,mu!70,dash pattern=on 2pt off 1.6pt] (s4.south) -- ++(0,-.4) -| (s0.south);
+  \node[lbl,fill=bgnavy,inner sep=1.5pt] at (7.1,2.95) {closed loop: new sensor data after every motion};
+  % survivor branch
+  \node[hdr,anchor=west] at (0,2.55) {SURVIVOR BRANCH (runs in parallel)};
+  \foreach \i/\t in {0/DETECT (RGB camera),1/LOCATE in the map frame,2/ASSIGN a grid cell,3/TAG and STREAM to GCS}{
+    \pgfmathsetmacro{\xx}{\i*3.6}
+    \node[blk,anchor=south west,minimum width=3.2cm,minimum height=.7cm] (b\i) at (\xx,1.55) {\t};}
+  \foreach \i/\j in {0/1,1/2,2/3}{\draw[arr] (b\i.east) -- (b\j.west);}
+  % operator lane
+  \node[hdr,anchor=west,text=amb] at (0,1.2) {OPERATOR LANE};
+  \node[tbd,anchor=south west,minimum width=2.4cm,minimum height=.6cm] (o1) at (0,.35) {START};
+  \node[blk,draw=alr,text=alr,anchor=south east,minimum width=2.4cm,minimum height=.6cm] (o2) at (14,.35) {ABORT or E-STOP};
+  \draw[arr,mu!60] (o1.east) -- node[lbl,above]{no operator input during the mission} (o2.west);
+  \node[lbl,anchor=north,text=mu,text width=8cm,align=center] at (7,.3) {\tBrief\ manual path correction{,} waypoints or survivor tagging count as intervention (S4)};
+\end{tikzpicture}
+\end{frame}
+
+% ============================================================================
+%  4  MISSION WORKFLOW
+% ============================================================================
+% SPEAKER NOTES (~1:15): Top: the Brief's clock -- 5 min setup (max two people), then the flight
+% clock (<=30 min) runs from take-off until exit or termination. Bottom: OUR mission state machine.
+% KEY DESIGN QUESTION to say aloud: the number of survivors is "up to 6" -- the drone cannot know
+% when it has found them all. So the return trigger is "frontier exploration exhausted OR time/energy
+% reserve reached", not "found six". explore_lite only selects exploration goals; the return-to-exit
+% goal and its execution belong to the navigation layer (TBD). Thresholds are TBD until endurance is
+% measured. ABORT is reachable from every state.
+\section{03\;/\;Mission workflow}
+\begin{frame}[t]{Mission workflow: 5-minute setup, autonomous flight, safe exit}
+\begin{tikzpicture}
+  \node[hdr,anchor=west] at (0,6.25) {MISSION CLOCK (from the Brief)\hspace{1.5mm}\tBrief};
+  \node[panel,anchor=north west,minimum width=3.3cm,minimum height=.6cm,fill=pnl2] (k0) at (0,5.95) {};
+  \node[font=\fss\bfseries,anchor=west] at (.15,5.65) {SETUP\;{\color{mu2}\mdseries$\leq$\,5 min}};
+  \node[panel,draw=cy,line width=.7pt,anchor=north west,minimum width=10.45cm,minimum height=.6cm,fill=cy!12!pnl2] (k1) at (3.45,5.95) {};
+  \node[font=\fss\bfseries,anchor=west] at (3.6,5.65) {FLIGHT\;{\color{mu2}\mdseries take-off $\rightarrow$ exit or termination:}\;{\color{cy}$\leq$\,30 min}};
+  \node[lbl,anchor=north west,text width=3.2cm] at (0,5.3) {$\leq$\,2 team members, 1 operator; launch from a 2\,ft\,\by\,2\,ft area};
+  \node[lbl,anchor=north west,text width=10cm] at (3.6,5.3) {All mapping, detection, tagging and data transfer happen \emph{inside} this window; no post-flight time is given (S4, S5).};
+  % state machine
+  \node[hdr,anchor=west] at (0,4.15) {OUR MISSION STATE MACHINE\hspace{1.5mm}\tProp};
+  \foreach \i/\t in {0/ARMED\\at launch area,1/TAKE-OFF\\and enter maze,2/EXPLORE\\and map,4/RETURN\\to exit,5/EXIT\\and land}{
+    \pgfmathsetmacro{\xx}{\i*2.38}
+    \node[cyb,minimum width=1.95cm,minimum height=1.0cm,anchor=south west,text width=1.8cm] (m\i) at (\xx,2.75) {\t};}
+  \node[blk,minimum width=1.95cm,minimum height=1.0cm,anchor=south west,text width=1.8cm,draw=amb] (m3) at (7.14,2.75) {TAG\\SURVIVOR};
+  \draw[arr] (m0.east)--(m1.west); \draw[arr] (m1.east)--(m2.west);
+  \draw[arr2] (m2.east)--(m3.west);
+  \draw[arr] (m3.east)--(m4.west); \draw[arr] (m4.east)--(m5.west);
+  \draw[arr,mu!70] (m2.north) -- ++(0,.3) -| (m4.north);
+  \node[lbl,anchor=south,fill=bgnavy,inner sep=1.5pt,text width=5.4cm,align=center] at ($(m3.north)+(0,.38)$) {return when frontier exploration is exhausted (\exl) or the time / energy reserve is reached (thresholds TBD)};
+  % abort lane
+  \node[blk,draw=alr,text=alr,anchor=south west,minimum width=14cm,minimum height=.6cm] (ab) at (0,1.5)
+     {ABORT / EMERGENCY RECALL / FAILSAFE\;--\;reachable from every state\;{\color{mu}(low battery\sep link loss\sep geofence breach\sep operator abort)}};
+  \foreach \i in {0,1,2,3,4,5}{\draw[abt] (m\i.south) -- (m\i.south |- ab.north);}
+  \node[anchor=north west,inner sep=0,text=mu2,text width=14cm,align=left] at (0,1.2)
+    {\fss \textbf{Why the return trigger is not ``found six''.} The Brief says \emph{up to} six survivors, so the drone cannot know when it is done: it returns when frontier exploration is exhausted or the time / energy reserve is hit. \exl\ only proposes exploration goals; return-to-exit belongs to the navigation layer. \tTbd\ Thresholds come from measured endurance.};
+\end{tikzpicture}
+\end{frame}
+
+% ============================================================================
+%  5  ARCHITECTURE
+% ============================================================================
+% SPEAKER NOTES (~1:30): Left to right data flow. Sensing: the YDLIDAR G2 gives 2D laser scans to
+% slam_toolbox; the RGB camera feeds survivor detection and the live video stream; aiding sensors
+% (height, odometry aiding) are TBD. Inside the companion computer: slam_toolbox needs an odometry / TF
+% source (TBD) and publishes the 2D occupancy grid; explore_lite reads the map and proposes frontier
+% goals ONLY; a path-planning + avoidance layer (stack TBD) executes the goal; a PX4 control interface
+% (TBD) converts the resulting path into setpoints for PX4. explore_lite never commands PX4 directly,
+% and slam_toolbox alone is not full aerial state estimation: PX4's own estimator keeps flight state, and
+% how odometry and PX4 exchange data is an open interface (amber dashed arrow). GREEN = exists in the
+% club repository as the REFERENCE stack (Pixhawk 6C + PX4, Jetson companion, ROS 2 Humble, uXRCE-DDS
+% bridge); the companion computer for the competition is still TBD. The competition airframe is a
+% team-assembled F450 (selected; battery, motors, guards TBD). The red dashed path is the independent
+% abort route; it must not depend on the companion computer. All compute modules are PROPOSED.
+\section{04\;/\;Architecture}
+\begin{frame}[t]{Architecture: onboard autonomy stack, one local link to the GCS}
+\begin{tikzpicture}
+  % column A: sensing
+  \node[hdr,anchor=south west] at (0,5.85) {SENSING};
+  \node[cyb,anchor=west,text width=2.2cm,minimum height=1.0cm] (a2) at (0,4.55)
+     {{\bfseries YDLIDAR G2}\\{\fsxs\color{mu}2D laser scans{;} mounting TBD}\\\tProp};
+  \node[tbd,anchor=west,text width=2.2cm,minimum height=1.0cm] (a1) at (0,2.55)
+     {{\bfseries RGB camera}\\{\fsxs\color{mu}video and detection{;} model and mount TBD}\\\tProp\;\tTbd};
+  \node[tbd,anchor=west,text width=2.2cm,minimum height=.7cm] (a3) at (0,1.3)
+     {{\bfseries Aiding sensors}\\{\fsxs\color{mu}height{,} odometry aiding{;} TBD}\\\tTbd};
+  % column B: onboard compute
+  \node[panel,draw=cy,line width=.7pt,anchor=south west,minimum width=5.7cm,minimum height=4.8cm] (B) at (3.0,.95) {};
+  \node[hdr,anchor=south west] at (3.0,5.85) {ONBOARD COMPUTE\;\tProp};
+  \node[blk,draw=grn,anchor=north west,text width=5.5cm,minimum height=.55cm,align=left] (bc) at (3.1,5.67)
+     {{\bfseries Companion computer}\;{\color{mu2}selection TBD\sep ref.: Jetson + ROS\,2 Humble}\;\tRepo\;\tTbd};
+  \foreach \i/\t/\d/\sty in {0/\slam/2D map{,} map$\to$odom TF/cyb,
+                             1/Odometry source/source{,} fusion: TBD/tbd,
+                             2/\exl/frontier goals only/cyb,
+                             3/Path planning/+ avoidance{;} stack TBD/tbd,
+                             4/Detector/RGB frames{;} model TBD/tbd,
+                             5/PX4 interface/path $\to$ setpoints{,} TBD/tbd,
+                             6/Grid tagger/transform to grid TBD/tbd,
+                             7/Mission manager/states{,} GCS bridge/blk}{
+    \pgfmathtruncatemacro{\c}{mod(\i,2)}\pgfmathtruncatemacro{\r}{int(\i/2)}
+    \pgfmathsetmacro{\xx}{3.1+\c*3.0}\pgfmathsetmacro{\yy}{4.95-\r*1.0}
+    \node[\sty,anchor=north west,minimum width=2.5cm,minimum height=.8cm,text width=2.3cm] (n\i) at (\xx,\yy)
+      {{\bfseries\t}\\{\fsxs\color{mu2}\d}};}
+  \draw[arrs] (n1.west) -- (n0.east);
+  \draw[arrs] (n0.south) -- (n2.north);
+  \draw[arrs] (n2.east) -- (n3.west);
+  \draw[arrs] (n3.south) -- (n5.north);
+  \draw[arrs] (n4.south) -- (n6.north);
+  % column C: flight control + actuation
+  \node[hdr,anchor=south west] at (9.05,5.85) {FLIGHT CONTROL};
+  \node[blk,draw=grn,anchor=north west,text width=2.3cm,minimum height=2.4cm] (fc) at (9.05,5.75)
+     {{\bfseries PX4 flight controller}\\{\fsxs\color{mu2}ref.: Pixhawk 6C\\IMU{,} EKF2{,} attitude and rate control\\native failsafes (to configure)\\uXRCE-DDS link (repo ref.)\\command interface TBD}\\\tRepo};
+  \node[tbd,anchor=north west,text width=2.3cm,minimum height=1.2cm] (mot) at ([yshift=-.25cm]fc.south west)
+     {{\bfseries F450 frame (selected)}\\{\fsxs\color{mu}motors{,} ESCs{,} propellers{,} guards{,} battery: TBD}\\\tProp\;\tTbd};
+  % column D: GCS
+  \node[blk,draw=cy,anchor=north west,text width=2.4cm,minimum height=3.9cm,align=left,inner sep=4pt] (gcs) at (11.6,5.75)
+     {{\fsxs\bfseries\color{cy}GROUND CONTROL STATION}\\[.4mm]{\fsxs\color{mu}displays only}\\[1.2mm]
+      \fss 2D map + survivors\\[.6mm] Live camera feed\\[.6mm] Drone status\\[.6mm] Estimated position\\[.6mm] Progress\\[1.6mm]
+      {\color{amb}\bfseries START}\;\;{\color{alr}\bfseries ABORT}\\[1.2mm]\tProp\;\tTbd};
+  % arrows
+  \draw[arr] (a2.east) -- node[lbl,above]{scans} (n0.west);
+  \draw[arr] (a1.east) -- node[lbl,above]{frames} (n4.west);
+  \draw[arr,mu!70,dash pattern=on 2pt off 1.6pt] (a3.east) -- node[lbl,above]{TBD} (a3.east -| B.west);
+  \draw[arr2] (n5.east) -- ++(.2,0) |- ([yshift=-.4cm]fc.west);
+  \draw[abtd] (n1.east) -- ++(.3,0) |- ([yshift=.35cm]fc.west);
+  \draw[arr] (fc.south) -- (mot.north);
+  % local link: B -> GCS along the bottom
+  \draw[arr2,line width=.8pt] (B.south) -- ++(0,-.3) -| (gcs.south);
+  \node[lbl,anchor=north,text width=9.6cm,align=center] at (8.4,.68) {local link (team-owned; hardware TBD): map deltas{,} tags{,} video{,} telemetry $\rightarrow$\;\; START / ABORT $\leftarrow$};
+  % legend
+  \node[lbl,anchor=north west,text width=8.4cm] at (0,6.3) {Cyan border: selected. Amber dashed: TBD. Amber dashed arrow: unresolved interface.};
+  % independent abort path
+  \draw[abt] (gcs.north) -- ++(0,.38) -| ([xshift=-.2cm]fc.north east);
+  \node[lbl,text=alr,anchor=south east] at (13.95,6.2) {independent abort path (not via the companion computer)};
+\end{tikzpicture}
+\end{frame}
+
+% ============================================================================
+%  6  SLAM, LOCALISATION AND EXPLORATION
+% ============================================================================
+% SPEAKER NOTES (~1:45): Six functions that must NOT be conflated. 1) Localisation and odometry: provides
+% the odom->base_link transform that slam_toolbox needs; the GPS-denied odometry source and fusion
+% architecture are TBD. 2) Mapping: slam_toolbox builds the 2D occupancy grid from YDLIDAR G2 scans and
+% publishes map->odom, which corrects drift in the map frame. On its own it is not full aerial state
+% estimation. 3) Frontier selection: explore_lite picks frontier goals on the map; it does not plan paths
+% or command PX4. 4) Path planning: a navigation stack (TBD) must execute each goal; explore_lite
+% typically expects a costmap and a NavigateToPose-style action server -- verify for our ROS 2 distribution.
+% 5) Collision avoidance: local reaction to nearby walls, separate from planning; also TBD. 6) Flight
+% control: PX4 attitude and rate loops and failsafes; the command interface from the companion is TBD.
+% Open risks: a 2D scan assumes near-level flight at a known height and only sees its own plane; long
+% uniform panels may offer few scan-matching features. Characterise before trusting. Nothing here is
+% integrated or flown yet. The estimator health monitor means a bad pose changes behaviour.
+\section{05\;/\;SLAM, localisation and exploration}
+\begin{frame}[t]{GPS-denied SLAM and exploration:}
+\begin{tikzpicture}
+  \node[hdr,anchor=west] at (0,6.25) {SIX DISTINCT FUNCTIONS, NOT INTERCHANGEABLE\hspace{1.5mm}};
+  \foreach \i/\fh/\fo/\fn/\fy/\fg in {
+     0/Localisation and odometry/Odometry + TF source/odom$\to$base\_link for the SLAM{;} the SLAM corrects drift in the map frame/tbd/,
+     1/Mapping/\slam/2D occupancy grid from LiDAR scans{;} publishes the map and the map$\to$odom TF/cyb/ ,
+     2/Frontier selection/\exl/picks frontier goals on the map{;} does not plan paths or fly/cyb/\ ,
+     3/Path planning/Navigation stack/turns a goal into a collision-free path{;} stack not yet chosen/tbd/,
+     4/Collision avoidance/Local avoidance/reacts to nearby walls on LiDAR{;} separate from planning and geofence/tbd/,
+     5/Flight control/PX4/attitude and rate loops{,} native failsafes{;} command interface from the companion TBD/grnb/\ }{
+    \pgfmathsetmacro{\xx}{\i*2.35}
+    \node[\fy,anchor=north west,text width=2.0cm,minimum width=2.2cm,minimum height=2.85cm,align=left,inner sep=3.5pt] at (\xx,6.0)
+      {{\fss\bfseries\color{cy}\fh}\\[.8mm]{\fss\bfseries\fo}\\[.8mm]{\fsxs\color{mu2}\fn}\\[1mm]\fg};}
+  % dependencies
+  \node[blk,draw=amb,anchor=north west,text width=6.55cm,align=left,inner sep=4pt,minimum height=1.3cm] at (0,3.0)
+    {{\fsm\bfseries\color{amb}Dependency: odometry and TF}\;
+     {\fsxs\color{mu2}\slam\ needs a suitable odometry / TF input (odom$\to$base\_link) and publishes a map$\to$odom correction; on its own it is not full aerial state estimation. The GPS-denied odometry source, sensor-fusion architecture and PX4 integration are \textbf{not yet finalised}.}};
+  \node[blk,draw=amb,anchor=north west,text width=6.55cm,align=left,inner sep=4pt,minimum height=1.3cm] at (7.25,3.0)
+    {{\fsm\bfseries\color{amb}Dependency: a navigation mechanism}\;
+     {\fsxs\color{mu2}\exl\ only proposes frontier goals. It typically expects a costmap and a NavigateToPose-style action server (to verify), so the navigation stack and PX4 command interface are still open.}};
+  % health monitor + risks
+  \node[blk,draw=amb,anchor=north west,text width=6.55cm,align=left,inner sep=4pt,minimum height=1.15cm] at (0,1.5)
+    {{\fsm\bfseries\color{amb}Estimator health monitor}\;
+     {\fsxs\color{mu2}If pose uncertainty or tracking quality worsens: slow down, then hover or re-localise, then abort. A degraded estimate must change behaviour, never be ignored.}};
+  \node[blk,anchor=north west,text width=6.55cm,align=left,inner sep=4pt,minimum height=1.15cm] at (7.25,1.5)
+    {{\fsm\bfseries Open risks to validate early}\;
+     {\fsxs\color{mu2}A 2D scan assumes near-level flight at a known height and sees only its own plane. Long uniform arena panels may offer few scan-matching features. Characterise drift over a 30-minute flight before trusting any sensing mode.}};
+\end{tikzpicture}
+\end{frame}
+
+% ============================================================================
+%  7  MAPPING + GCS
+% ============================================================================
+% SPEAKER NOTES (~1:00): This is a UI CONCEPT, not a screenshot -- layout and values are
+% illustrative (maze generated, "xx" = no real data). The map shown would come from the slam_toolbox
+% occupancy grid. Walk the numbered callouts: each is a display requirement from Brief S5. Only
+% explored space appears (fog elsewhere) and the survivor marker names the grid cell. The integrated GCS
+% implementation (how map, video, telemetry and tags reach a display application) is TBD. Repeat:
+% nothing on this screen is typed by a human; map and tags arrive during flight.
+\section{06\;/\;Mapping and Ground Control Station}
+\begin{frame}[t]{GCS concept: every display item the Brief requires, in flight}
+\begin{tikzpicture}
+  \draw[ln,fill=pnl,rounded corners=3pt,line width=.6pt] (0,.2) rectangle (14,6.1);
+  \fill[pnl2] (0,5.7) rectangle (14,6.1);
+  \draw[ln,line width=.6pt] (0,5.7)--(14,5.7);
+  \node[anchor=west,font=\fontsize{6}{7}\selectfont,text=mu2,inner sep=0] at (.2,5.9) {AeroXMD GCS\;--\;UI CONCEPT\sep };
+  \node[anchor=east,font=\fontsize{5.5}{6.6}\selectfont,text=amb,inner sep=0] at (13.8,5.9) {MOCK-UP\;\tProp\;\tTbd};
+  % map panel
+  \draw[ln,fill=bgnavy,rounded corners=2pt] (.15,.35) rectangle (5.95,5.55);
+  \begin{scope}[shift={(.95,.95)},scale=.7]
+    \fill[pnl2!60] (0,0) rectangle (6,6);
+    \begin{scope}[ebl!35!pnl2]\exfill\end{scope}
+    \foreach \i in {0,...,6}{\draw[ln!70,line width=.25pt] (\i,0)--(\i,6); \draw[ln!70,line width=.25pt] (0,\i)--(6,\i);}
+    \begin{scope}[exwall]\exwalls\end{scope}
+    \draw[cy,line width=.9pt,rounded corners=1.5pt,opacity=.85] (1.5,-.4)--\crumb;
+    \node[font=\fontsize{5}{6}\selectfont\bfseries,text=cy,anchor=north] at (1.5,-.33) {ENTRY / EXIT};
+    \draw[cy,line width=.5pt,fill=cy!15,fill opacity=.5] (3.5,3.5) circle (.42);
+    \pic[scale=.2] at (3.5,3.5) {drone};
+    \draw[amb,line width=.9pt,fill=amb!25] (1.5,1.5) circle (.28);
+    \node[text=amb,font=\fontsize{6}{7}\selectfont\bfseries] at (1.5,1.5) {S1};
+    \foreach \c/\l in {0/A,1/B,2/C,3/D,4/E,5/F}{\node[font=\fontsize{5.5}{6}\selectfont,text=mu,anchor=south] at (\c+.5,6.05) {\l};}
+    \foreach \r in {0,...,5}{\pgfmathtruncatemacro{\n}{\r+1}\node[font=\fontsize{5.5}{6}\selectfont,text=mu,anchor=east] at (-.1,\r+.5) {\n};}
+  \end{scope}
+  \callout{4.0}{3.15}{6}\callout{2.4}{2.4}{5}\callout{2.75}{4.45}{3}\callout{3.35}{2.25}{4}
+  % live feed
+  \callout{6.3}{5.4}{2}
+  \node[anchor=south west,inner sep=0] at (6.15,3.35) {\imgph{img/live-feed-sample.png}{3.85cm}{2.2cm}{live camera frame (concept)}};
+  % status panel
+  \draw[ln,fill=pnl2,rounded corners=2pt] (6.15,.35) rectangle (10.05,3.15);
+  \callout{6.3}{3.0}{1}\callout{9.9}{3.0}{7}
+  \node[anchor=north west,text width=3.3cm,align=left,inner sep=0,font=\fontsize{6.2}{8.4}\selectfont] at (6.4,2.95)
+    {\textcolor{mu}{Mode}\hfill EXPLORE\\ \textcolor{mu}{Battery}\hfill xx\%\\ \textcolor{mu}{Elapsed}\hfill xx:xx / 30:00\\
+     \textcolor{mu}{Link}\hfill OK\\ \textcolor{mu}{Est.\ position}\hfill x.x, y.y m (D4)\\ \textcolor{mu}{Survivors}\hfill 1 / $\leq$\,6 tagged\\[.8mm]
+     \textcolor{mu}{Progress: explored area}\\[.3mm]
+     \tikz{\fill[ln] (0,0) rectangle (3.2,.16);\fill[cy] (0,0) rectangle (1.5,.16);}};
+  % survivor list + checklist
+  \draw[ln,fill=pnl2,rounded corners=2pt] (10.25,3.35) rectangle (13.85,5.55);
+  \node[anchor=north west,text width=3.3cm,align=left,inner sep=0,font=\fontsize{6.2}{8.4}\selectfont] at (10.4,5.4)
+    {{\bfseries\color{cy}SURVIVORS}\\[.6mm]\textcolor{amb}{\bfseries S1}\;\textcolor{mu2}{grid cell \textbf{B2}, tagged}\\[.3mm] \textcolor{mu}{S2\;--\;searching\ldots}\\[.3mm] \textcolor{mu}{S3\;--\;searching\ldots}\\[1.2mm]
+     {\fsxs\color{mu}Placed by the drone's own autonomy; the operator never types or drags.}};
+  \node[anchor=north west,text width=3.5cm,align=left,inner sep=0,font=\fontsize{5.6}{7}\selectfont,text=mu2] at (10.3,3.1)
+    {{\bfseries\color{cy}BRIEF S5 DISPLAY CHECKLIST}\\
+     \textcolor{cy}{1}\;live mission status\\ \textcolor{cy}{2}\;live camera feed\\ \textcolor{cy}{3}\;2D map, updated in flight\\
+     \textcolor{cy}{4}\;corridors / rooms (where feasible)\\ \textcolor{cy}{5}\;grid box of each survivor\\
+     \textcolor{cy}{6}\;drone (estimated) position\\ \textcolor{cy}{7}\;mission progress / completion};
+\end{tikzpicture}
+\end{frame}
+
+% ============================================================================
+%  8  SURVIVOR DETECTION + GRID LOCALISATION
+% ============================================================================
+% SPEAKER NOTES (~1:30): Four steps. The camera is a selected RGB camera (model and mounting TBD).
+% The interesting engineering is step 3: a survivor estimate has an uncertainty (pose error + sensor
+% geometry). If that disc straddles two grid cells, tagging at once risks the wrong cell -- so the
+% proposed rule is to re-observe from another viewpoint until the disc fits in one cell. Step 2 is
+% an open problem: a monocular RGB image gives a bearing, not a range, so the detection-to-grid
+% transformation (ground-plane projection, size priors, LiDAR range where visible) is TBD. Duplicates:
+% the same survivor seen twice must merge (max six). Be explicit on TBDs: grid pitch is not in the Brief
+% (only 2 m x 2 m rooms), localisation tolerance, detector model, training data (humans AND dummies).
+% The repo README lists YOLOv8 + TensorRT as a reference direction only.
+\section{07\;/\;Survivor detection and grid localisation}
+\begin{frame}[t]{From detection to a grid cell: tag only when the cell is unambiguous}
+\begin{tikzpicture}
+  \foreach \i/\t/\s in {0/1\;\;DETECT/onboard from the RGB camera{;} real humans or dummies,
+                        1/2\;\;LOCATE/position in the map frame from pose and camera geometry{;} method TBD,
+                        2/3\;\;ASSIGN CELL/only if the uncertainty fits one cell{;} otherwise re-observe,
+                        3/4\;\;TAG and STREAM/marker and grid ID sent to the GCS during flight}{
+    \pgfmathsetmacro{\xx}{\i*3.6}
+    \ifnum\i=2 \node[cyb,anchor=north west,text width=3.2cm,minimum height=1.4cm,align=left,inner sep=4pt,fill=pnl2] (p\i) at (\xx,6.25)
+       {{\fsm\bfseries\color{cy}\t}\\[.4mm]{\fsxs\color{mu2}\s}};
+    \else \node[blk,anchor=north west,text width=3.2cm,minimum height=1.4cm,align=left,inner sep=4pt] (p\i) at (\xx,6.25)
+       {{\fsm\bfseries\t}\\[.4mm]{\fsxs\color{mu2}\s}};\fi}
+  \foreach \i/\j in {0/1,1/2,2/3}{\draw[arr] (p\i.east)--(p\j.west);}
+  \node[hdr,anchor=west] at (0,4.7) {WHY STEP 3 MATTERS (illustration)\hspace{1.5mm}\tProp};
+  \foreach \ox/\ok/\ttl in {0/0/Ambiguous: the disc straddles two cells,
+                            4.1/1/Confident: the disc sits inside one cell}{
+    \begin{scope}[shift={(\ox,1.0)}]
+      \fill[pnl] (0,0) rectangle (3.6,3.3);
+      \foreach \i in {0,1,2,3}{\draw[ln,line width=.4pt] (\i*1.2,0)--(\i*1.2,3.3);}
+      \foreach \j in {0,1,2,3}{\draw[ln,line width=.4pt] (0,\j*1.1)--(3.6,\j*1.1);}
+      \ifnum\ok=0
+        \draw[amb,fill=amb!22,line width=.7pt] (1.2,1.65) circle (.55); \fill[amb] (1.2,1.65) circle (.05);
+        \node[text=amb,font=\fontsize{6}{7}\selectfont\bfseries,anchor=north west] at (.1,3.25) {RE-OBSERVE from another viewpoint};
+      \else
+        \fill[grn!15] (1.2,1.1) rectangle (2.4,2.2); \draw[grn,line width=.7pt] (1.2,1.1) rectangle (2.4,2.2);
+        \draw[grn,fill=grn!22,line width=.7pt] (1.8,1.65) circle (.4); \fill[grn] (1.8,1.65) circle (.05);
+        \node[text=grn,font=\fontsize{6}{7}\selectfont\bfseries,anchor=north west] at (.1,3.25) {TAG this cell};
+      \fi
+      \node[lbl,anchor=north west,text=mu2] at (0,-.03) {\ttl};
+    \end{scope}}
+  \node[txt,text width=5.3cm] at (8.7,4.7)
+    {{\bfseries\color{cy}\fsm Design rules}\;\tProp\\[.4mm]
+     {\fss\color{mu2}$\bullet$ Merge repeat sightings of one survivor (Brief: up to 6).\\[.3mm]
+      $\bullet$ Budget error sources: pose drift, camera geometry, detector latency.\\[.3mm]
+      $\bullet$ Never tag from an operator input (S5: that is intervention).}\\[1.4mm]
+     {\bfseries\color{amb}\fsm To supply or decide}\;\tTbd\\[.4mm]
+     {\fss\color{mu2}$\bullet$ RGB camera model and mount; detector model (README names YOLOv8 + TensorRT).\\[.3mm]
+      $\bullet$ Detection-to-grid transform: a monocular image gives bearing, not range.\\[.3mm]
+      $\bullet$ Test data: humans \emph{and} dummies, occlusion, low light.\\[.3mm]
+      $\bullet$ Grid pitch and tolerance (the Brief gives 2\,m\,\by\,2\,m rooms only): ask the organisers.}};
+\end{tikzpicture}
+\end{frame}
+
+% ============================================================================
+%  9  COMMUNICATION + ONBOARD PROCESSING
+% ============================================================================
+% SPEAKER NOTES (~1:00): Principle: the link carries RESULTS, not raw data. Heavy work (SLAM, detection,
+% exploration) stays on the drone, which also makes us robust to link degradation. The link hardware is NOT
+% chosen, so we show selection criteria instead. Worst-case straight line in a 15 m x 15 m arena is
+% 15*sqrt(2) = 21.2 m, but the real constraint is non-line-of-sight through panels. Recite the Brief's S7
+% exclusion list (right).
+\section{08\;/\;Communication and onboard processing}
+\begin{frame}[t]{The link carries results, not raw data, and never an external network}
+\begin{tikzpicture}
+  \node[hdr,anchor=west] at (0,6.25) {ON THE DRONE\;--\;never leaves};
+  \node[panel,draw=cy,anchor=north west,minimum width=4.4cm,minimum height=2.45cm] at (0,6.05) {};
+  \node[txt,text width=4.1cm] at (.15,5.9)
+     {\color{mu2}RGB frames and LiDAR scans\\ Odometry and TF state\\ \slam\ occupancy grid\\ Detector inference\\ Planners and mission manager\\[1mm]
+      {\fsxs\color{mu}Compute budget (CPU / GPU load, latency, power) is \textbf{to be measured}.}\;\tTbd};
+  \node[hdr,anchor=west] at (9.6,6.25) {GROUND CONTROL STATION};
+  \node[panel,draw=cy,anchor=north west,minimum width=4.4cm,minimum height=2.45cm] at (9.6,6.05) {};
+  \node[txt,text width=4.1cm] at (9.75,5.9)
+     {\color{mu2}Map view and survivor markers\\ Live video view\\ Status and progress\\ START and ABORT only\\[1mm]
+      {\fsxs\color{mu}No processing the mission depends on lives here. Integrated GCS implementation TBD.}};
+  \draw[arr2,line width=.9pt] (4.4,4.95) -- node[above,font=\fss\bfseries,text=cy]{LOCAL LINK} node[below,lbl,text=amb]{hardware TBD} (9.6,4.95);
+  \node[lbl,anchor=north,text width=4.8cm,align=center,text=mu2] at (7.0,4.55) {team-owned point-to-point link only};
+  % bottom row
+  \node[hdr,anchor=west] at (0,3.35) {WHAT CROSSES THE LINK\hspace{1.5mm}\tProp};
+  \node[anchor=north west,inner sep=0] at (0,3.15) {%
+   \fontsize{6.5}{8.2}\selectfont\renewcommand{\arraystretch}{1.1}\arrayrulecolor{ln}
+   \begin{tabular}{@{}p{1.95cm}p{.7cm}p{2.1cm}@{}}
+     \toprule \textcolor{cy}{\bfseries Stream} & \textcolor{cy}{\bfseries Dir.} & \textcolor{cy}{\bfseries Load}\\ \midrule
+     Telemetry, status & down & low rate\\
+     Map updates & down & event-driven\\
+     Survivor tags & down & rare, small\\
+     Live video & down & res. / rate \tTbd\\
+     START / ABORT & up & rare, small\\ \bottomrule
+   \end{tabular}};
+  \node[txt,text width=3.5cm] at (5.9,3.35)
+    {{\bfseries\color{cy}\fsm Link selection criteria}\;\tTbd\\[.8mm]
+     \color{mu2}$\bullet$ Works non-line-of-sight through arena panels (worst straight line in 15\,\by\,15\,m $\approx$ 21\,m)\\[.6mm]
+      $\bullet$ Latency fit for live map and video; behaviour under interference from other teams\\[.6mm]
+      $\bullet$ Weight and power inside the 10\,kg budget};
+  \node[panel,draw=alr,anchor=north west,minimum width=4.0cm,minimum height=2.95cm] at (9.9,3.45) {};
+  \node[txt,text width=3.7cm] at (10.05,3.3)
+    {{\bfseries\color{alr}\fsm Excluded by the Brief (S7)}\;\tBrief\\[1mm]
+     \color{mu2}GSM\sep LTE\sep 5G\\ Public Wi-Fi\\ Internet connectivity\\ Cloud-based communication\\ Any external network\\[1mm]
+      {\fsxs\color{mu}Using any of these during the mission is a violation or external intervention.}};
+\end{tikzpicture}
+\end{frame}
+
+% ============================================================================
+%  10  SAFETY + FAILSAFES
+% ============================================================================
+% SPEAKER NOTES (~1:15): Left: the five failsafes the Brief requires. The response column is PROPOSED;
+% thresholds and exact behaviour are TBD until tested. Native PX4 failsafes are the candidate mechanism
+% (to configure and verify -- not yet claimed). Link loss: our mission has no commands except START /
+% ABORT, so the policy (return and land vs. continue) is a decision we will settle with test data.
+% Design subtlety: ABORT vs E-STOP. Abort = controlled recovery; E-stop = motors off, which in a ~2.4 m
+% high arena means a fall -- reserved for imminent hazard. Right: confined-space envelope; numbers are
+% straight from the Brief (<=15x15 m, 8 ft = 2.44 m ceiling). A 2D LiDAR only sees its own plane, so
+% ceiling clearance needs its own reference (TBD). Footprint is the guarded F450, still to be measured.
+\section{09\;/\;Safety, constraints and failsafes}
+\begin{frame}[t]{Safety: five required failsafes for a confined arena}
+\begin{tikzpicture}
+  \node[anchor=north west,inner sep=0] (tbl) at (0,6.2) {%
+   \fontsize{6.4}{7.6}\selectfont\renewcommand{\arraystretch}{1.08}\arrayrulecolor{ln}
+   \begin{tabularx}{8.6cm}{@{}p{1.7cm}p{2.15cm}X@{}}
+     \toprule \textcolor{cy}{\bfseries Failsafe} & \textcolor{cy}{\bfseries Trigger} & \textcolor{cy}{\bfseries Proposed response}\\ \midrule
+     \textbf{Low battery} & Energy below reserve \tTbd & Stop exploring; return by mapped path if reserve allows, else controlled landing\\
+     \textbf{Command-link loss} & No valid link for a set time \tTbd & Stop exploring; return by mapped path and land. Exact policy \tTbd\\
+     \textbf{Geofence breach} & Pose outside arena box or ceiling & Stop, hold, retreat to last safe position\\
+     \textbf{Mission abort} & Operator ABORT & Controlled halt and landing; reachable at all times\\
+     \textbf{Emergency recall} & Operator or failsafe & Return to entry / exit by mapped path\\ \bottomrule
+   \end{tabularx}};
+  \node[lbl,anchor=north west,text width=8.5cm] (nt) at (0,2.5) {\tProp\ Candidate mechanism: PX4's native failsafes plus onboard mission-manager logic, to be configured and \emph{tested}; thresholds stay TBD until endurance and link tests exist.};
+  \node[blk,draw=alr,anchor=north west,text width=8.2cm,align=left,inner sep=4pt] at (0,1.9) {{\fsm\bfseries\color{alr}ABORT vs.\ E-STOP}\;\tProp\\[.3mm]
+     {\fss\color{mu2}\textbf{Abort} = controlled recovery. \textbf{E-stop} = motors off; in a roughly 2.4\,m-high arena that means a fall, so it is reserved for imminent hazard. Both must be reachable by the single operator and must not depend on the companion computer.}};
+  \node[hdr,anchor=west] at (9.2,6.25) {CONFINED-SPACE ENVELOPE\hspace{1.5mm}\tBrief};
+  \foreach \i/\h/\t in {0/Guarded propellers/Propeller area fully protected,
+                        1/Geofence/Arena $\leq$ 15\,\by\,15 m{,} ceiling at 8 ft (2.44 m),
+                        2/Clearance/No contact with walls{,} ceiling or panels; ceiling sensing TBD,
+                        3/Footprint/Guarded F450 must fit the 0.61 m launch area and 1 m corridors,
+                        4/Single operator/START or ABORT only{,} via the GCS}{
+    \pgfmathsetmacro{\yy}{5.95-\i*1.04}
+    \node[blk,anchor=north west,text width=4.35cm,align=left,inner sep=3.5pt,minimum height=.8cm] at (9.2,\yy)
+       {{\fsm\bfseries\color{cy}\h}\\[.2mm]{\fss\color{mu2}\t}};}
+\end{tikzpicture}
+\end{frame}
+
+% ============================================================================
+%  11  AIRFRAME (F450)
+% ============================================================================
+% SPEAKER NOTES (~1:15): The F450 is SELECTED as the frame. Motors, ESCs, propellers, guards, battery and
+% sensor mounts are not chosen, and nothing here is measured. Walk the five checks. (1) The Brief bars
+% commercially available complete / ready-to-fly airframes (S2). A frame kit is not a complete aircraft, but
+% we do not assume it is accepted: we are asking the organisers. (2) Fully guarded propellers are mandatory
+% and the guards must not block the LiDAR scan plane or the camera view. (3) The whole aircraft must fit
+% the 2 ft x 2 ft (0.61 m) launch area before start. (4) It must navigate corridors at least 1 m wide.
+% (5) 10 kg all-up including every component; battery, propulsion and endurance calculations are TBD.
+% The amber box is a DERIVED illustration, not a measurement: with a nominal 450 mm motor-to-motor diagonal
+% the motors sit ~159 mm off-centre per axis (450 / (2 sqrt 2)). Axis-aligned inside 610 mm, the guard radius
+% around each motor must stay under (610 - 318) / 2 = ~146 mm. A 10-inch propeller (127 mm radius) leaves
+% only ~19 mm for the guard wall. Verify the nominal figure and all dimensions by measurement. Right: the
+% generic worst-case corridor geometry from the Brief (0.61 m square, yaw circle 0.86 m).
+\section{10\;/\;Airframe: F450 platform}
+\begin{frame}[t]{Airframe: F450 platform and what must still be shown}
+\begin{tikzpicture}
+  \node[hdr,anchor=west] at (0,6.25) {SELECTED PLATFORM: F450 QUADCOPTER FRAME\hspace{1.5mm}\tProp\;\tTbd};
+  \node[txt,text width=8.6cm,text=mu2] at (0,6.05)
+    {\fsxs The F450 is selected as the \emph{frame}. Motors, ESCs, propellers, guards, battery, and mounts for the LiDAR, camera and companion computer are \textbf{not yet chosen}. Nothing below is claimed as met: no measurement or verification exists yet.};
+  \node[anchor=north west,inner sep=0] at (0,5.3) {%
+   \fontsize{6.2}{7.4}\selectfont\renewcommand{\arraystretch}{1.1}\arrayrulecolor{ln}\setlength{\tabcolsep}{3pt}
+   \begin{tabularx}{8.6cm}{@{}>{\raggedright\arraybackslash}p{2.55cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{1.7cm}@{}}
+     \toprule \textcolor{cy}{\bfseries Brief requirement} & \textcolor{cy}{\bfseries What the F450 build must show} & \textcolor{cy}{\bfseries Status}\\ \midrule
+     No ready-to-fly airframe (S2) & A frame kit is not a complete aircraft, but acceptance is not assumed: \textbf{ask the organisers} & \tTbd\ reply\\
+     Fully guarded propellers (S2) & Guard design per rotor that does not block the LiDAR scan or camera view & \tTbd\ design\\
+     Fits 2\,ft\,\by\,2\,ft launch area (S3) & Measure the complete guarded aircraft, sensors included & \tTbd\ size\\
+     Corridors $\geq$ 1\,m wide (S3, S9) & Verify yaw and turning clearance against position error & \tTbd\ test\\
+     $\leq$ 10\,kg all-up (S2) & Mass budget with every component; battery, propulsion and endurance calculations & \tTbd\ mass\\ \bottomrule
+   \end{tabularx}};
+  \node[blk,draw=amb,dash pattern=on 2pt off 1.6pt,anchor=north west,text width=8.3cm,align=left,inner sep=4pt] at (0,1.5)
+    {\fsxs{\bfseries\color{amb}Illustrative envelope check}\;\tTbd\ \color{mu2}derived, verify by measurement. A nominal 450\,mm motor-to-motor diagonal puts each motor about 159\,mm off-centre on both axes. Axis-aligned in the 610\,mm launch square, the guard radius around each motor must stay under about 146\,mm; 10-inch propellers (127\,mm radius) would leave only about 19\,mm for the guard wall.};
+  % ---- right: corridor geometry, 1 m = 2.9 cm
+  \begin{scope}[shift={(9.4,0)}]
+    \node[hdr,anchor=west] at (0,6.25) {CORRIDOR GEOMETRY (top view)\hspace{1.5mm}\tBrief};
+    \fill[pnl2] (.35,2.2) rectangle (3.25,5.95);
+    \draw[wall] (.35,2.2)--(.35,5.95); \draw[wall] (3.25,2.2)--(3.25,5.95);
+    \draw[amb,dash pattern=on 2pt off 1.6pt,line width=.6pt] (1.8,4.05) circle (1.247);
+    \draw[cy,line width=.9pt,fill=cy!12] (.9155,3.1655) rectangle (2.6845,4.9345);
+    \pic[scale=.46] at (1.8,4.05) {drone};
+    \node[lbl,text=cy,anchor=north] at (1.8,4.93) {footprint 0.61 m};
+    \node[font=\fontsize{5.5}{6.6}\selectfont,text=amb,anchor=south] at (1.8,5.4) {yaw-in-place circle 0.86 m};
+    \draw[dotted,mu,line width=.4pt] (.9155,3.1655) -- (.9155,2.5);
+    \draw[<->,mu2,line width=.4pt] (.35,2.6) -- (.9155,2.6);
+    \node[lbl,text=mu2,anchor=west] at (1.0,2.6) {0.19 m each side};
+    \draw[<->,mu,line width=.4pt] (.35,1.95) -- (3.25,1.95);
+    \node[lbl,anchor=north] at (1.8,1.9) {corridor $\geq$ 1.00 m};
+  \end{scope}
+  \node[lbl,anchor=north west,text width=4.6cm,text=mu2] at (9.4,1.5) {Generic worst case derived from the Brief: a 2\,ft\,\by\,2\,ft launch area is 0.61\,m square and the guarded aircraft must fit it. Yaw circle = 0.61\,$\sqrt{2}$ = 0.86\,m, leaving about 7\,cm per side in a 1\,m corridor.};
+\end{tikzpicture}
+\end{frame}
+
+% ============================================================================
+%  12  COMPLIANCE MATRIX
+% ============================================================================
+% SPEAKER NOTES (~1:00): Read this as "how each Brief constraint will be met", NOT "met". Nothing is
+% marked verified. Two rows need immediate attention: (1) the F450 frame is selected, but the Brief bars
+% commercially available ready-to-fly airframes (S2), so we must confirm with the organisers that this
+% team-assembled F450 configuration is acceptable. The club's X500 V2 stays a development reference only.
+% (2) Mass budget and guarded footprint are still TBD.
+\section{11\;/\;Requirement-to-solution compliance}
+\begin{frame}[t]{Compliance matrix: how we address each Brief constraint}
+\begin{tikzpicture}
+  \node[anchor=north west,inner sep=0] at (0,6.3) {%
+   \fontsize{6.2}{7.6}\selectfont\renewcommand{\arraystretch}{1.1}\arrayrulecolor{ln}
+   \begin{tabularx}{14cm}{@{}p{4.6cm}Xp{1.95cm}@{}}
+     \toprule \textcolor{cy}{\bfseries Mission Brief requirement} & \textcolor{cy}{\bfseries Our design response (none verified yet)} & \textcolor{cy}{\bfseries Status}\\ \midrule
+     $\leq$\,10 kg all-up incl.\ batteries; propellers fully guarded (S2) & Subsystem mass budget (F450 frame, LiDAR, camera, computer, battery); weigh before every trial; guards inside the footprint budget & \tTbd\ mass budget\\
+     No commercially available ready-to-fly airframe (S2) & F450 frame selected as a team-assembled airframe; the club X500 V2 is a development reference only. \textbf{Confirm with the organisers} that this configuration is acceptable & \tTbd\ airframe\\
+     Flight $\leq$\,30 min, take-off to exit (S4) & Energy budget; time / energy reserve triggers return & \tProp\,\tTbd\\
+     No GPS / GNSS; no external network (S4, S7) & Onboard LiDAR SLAM (\slam) plus an odometry source (TBD); team-owned local link; no offboard or cloud inference & \tProp\,\tTbd\\
+     No manual intervention beyond START / ABORT (S4) & Autonomous mission manager using \exl\ goals and a navigation layer (TBD); the GCS exposes only START and ABORT & \tProp\\
+     Mapping, tagging and transfer all during flight (S4, S5) & Incremental map and tag streaming; the GCS is current at exit & \tProp\\
+     GCS shows status, live feed, 2D map, position, survivor cells, progress (S5) & GCS concept (slide 7); integrated implementation TBD & \tProp\ \tTbd\\
+     Launch in 2\,ft\,\by\,2\,ft; $\geq$\,1 m corridors; 8 ft clearance; no contact (S3, S9) & Guarded F450 footprint $\leq$ 0.61 m (slide 11); clearance-aware planner; geofence & \tTbd\ footprint\\
+     Failsafes and abort / E-stop (S10) & Five failsafes and an independent abort path (slide 10) & \tProp\\
+     $\leq$\,5 min setup; $\leq$\,2 people; 1 operator (S4, S8) & Setup checklist; rehearse and \emph{time} it & \tTbd\ rehearsal\\ \bottomrule
+   \end{tabularx}};
+\end{tikzpicture}
+\end{frame}
+
+% ============================================================================
+%  13  TESTING + METRICS
+% ============================================================================
+% SPEAKER NOTES (~1:00): These are METRICS TO MEASURE, not results. For each we will report
+% distributions over repeated runs, not a single best run. Pass criteria are TBD until baseline runs
+% exist and the organisers' scoring weights are known. The ladder is how we de-risk: simulation first
+% (Gazebo SITL is in the reference repo; SLAM and exploration in simulation next), then bench (LiDAR,
+% odometry, link, failsafe triggers), then progressively realistic arenas built to Brief dimensions.
+% The last rung rehearses the RULES: 5-minute setup, one operator, zero manual intervention.
+\section{12\;/\;Testing methodology and evaluation metrics}
+\begin{frame}[t]{How we will test: a ladder of risk, and metrics we will \emph{measure}}
+\begin{tikzpicture}
+  \node[hdr,anchor=west] at (0,6.25) {TEST LADDER (increasing realism $\uparrow$)\hspace{1.5mm}\tProp};
+  \foreach \i/\t in {0/Simulation: Gazebo SITL{,} SLAM and exploration,
+                     1/Bench: LiDAR{,} odometry{,} link{,} failsafe triggers,
+                     2/Tethered and single-room flight,
+                     3/Partial arena built to Brief dimensions,
+                     4/Full 15\,\by\,15 m mock arena{,} timed repeats,
+                     5/Dress rehearsal: 5-min setup{,} 1 operator{,} no intervention}{
+    \pgfmathsetmacro{\yy}{.3+\i*.95}
+    \pgfmathsetmacro{\ww}{3.0+\i*.3}
+    \pgfmathsetmacro{\cc}{20+\i*13}
+    \node[anchor=south west,align=left,text width=\ww cm,minimum height=.78cm,inner sep=3.5pt,font=\fss,
+          draw=cy!\cc!ln,fill=cy!\cc!pnl,line width=.5pt,rounded corners=2pt,text=ink] at (0,\yy) {\t};}
+  \node[anchor=north west,inner sep=0] at (5.2,6.3) {%
+   \fontsize{6.3}{7.8}\selectfont\renewcommand{\arraystretch}{1.12}\arrayrulecolor{ln}
+   \begin{tabularx}{8.8cm}{@{}p{2.0cm}Xp{.85cm}@{}}
+     \toprule \textcolor{cy}{\bfseries Metric} & \textcolor{cy}{\bfseries What we will measure} & \textcolor{cy}{\bfseries Target}\\ \midrule
+     \textbf{Mapping accuracy} & \slam\ map: wall positions and cell occupancy vs.\ surveyed ground truth & \tTbd\\
+     \textbf{Survivor localisation} & Correct-grid-cell rate (primary); metric error vs.\ surveyed position & \tTbd\\
+     \textbf{Detection} & Recall and false positives per run; humans \emph{and} dummies; partial occlusion & \tTbd\\
+     \textbf{Completion time} & Take-off to exit; explored coverage vs.\ time; median and spread over repeated runs; hard cap 30 min \tBrief & \tTbd\\
+     \textbf{Flight safety} & Contacts, minimum logged clearance, aborts; every failsafe tested pass / fail & \tTbd\\
+     \textbf{Autonomy} & Manual interventions per run (required: none beyond START / ABORT) \tBrief & 0\\
+     \textbf{Margins} & Battery at exit, compute load, link latency and map freshness at the GCS & \tTbd\\ \bottomrule
+   \end{tabularx}};
+  \node[lbl,anchor=north west,text width=8.8cm,text=mu2] at (5.2,.8) {\tTbd\ Pass criteria are set after baseline runs and once the organisers' scoring weights are known. We will report distributions over repeated runs, not a single best run.};
+\end{tikzpicture}
+\end{frame}
+
+% ============================================================================
+%  14  CURRENT PROGRESS
+% ============================================================================
+% SPEAKER NOTES (~1:00): THE HONESTY SLIDE. Be precise about what exists. From the repository's source
+% tree: PX4 <-> ROS 2 bridging docs, a keyboard-teleop offboard node (manual control -- a development
+% tool, NOT mission autonomy), a Gazebo SITL workflow, and hardware + BOM + wiring docs. The README also
+% LISTS VIO/EKF, occupancy-grid mapping, YOLOv8 and RTL as features, but the source tree shows only the
+% teleop package -- so we present those as reference directions, not results. The newly SELECTED parts
+% (F450, YDLIDAR G2, slam_toolbox, explore_lite, RGB camera) are choices, not results: nothing in the
+% existing source shows them integrated, tested or flown.
+% TODO-TEAM: replace this slide's content with what YOU built and tested, and drop real photos / SITL
+% screenshots / logs into img/. Delete any column you cannot back up.
+\section{13\;/\;Current progress and prototype evidence}
+\begin{frame}[t]{Where we are: what exists, what is only planned}
+\begin{tikzpicture}
+  \node[blk,draw=grn,anchor=north west,text width=4.15cm,align=left,inner sep=4pt,minimum height=3.6cm] at (0,6.25)
+    {{\fsm\bfseries\color{grn}Documented in the club repository}\;\tRepo\\[.8mm]
+     {\fss\color{mu2}$\bullet$ PX4 flight controller $\leftrightarrow$ ROS 2 Humble bridge (uXRCE-DDS)\\[.3mm]
+      $\bullet$ Offboard keyboard-teleop node: a manual development tool, \textbf{not} mission autonomy\\[.3mm]
+      $\bullet$ Gazebo SITL workflow\\[.3mm]
+      $\bullet$ Hardware, BOM and wiring docs for a development platform (X500 V2, Pixhawk 6C, Jetson)}};
+  \node[blk,draw=amb,dash pattern=on 2pt off 1.6pt,anchor=north west,text width=4.15cm,align=left,inner sep=4pt,minimum height=3.6cm] at (4.8,6.25)
+    {{\fsm\bfseries\color{amb}Listed in the README, not evidenced in source}\;\tTbd\\[.8mm]
+     {\fss\color{mu2}$\bullet$ VIO + EKF state estimation\\[.3mm]
+      $\bullet$ Occupancy-grid mapping and trajectory planning\\[.3mm]
+      $\bullet$ YOLOv8 / TensorRT detection\\[.3mm]
+      $\bullet$ Automated return-to-launch and low-battery handling\\[1mm]
+      {\fsxs\color{mu}Treated as reference directions only until we can demonstrate them.}}};
+  \node[blk,draw=cy,anchor=north west,text width=4.15cm,align=left,inner sep=4pt,minimum height=3.6cm] at (9.6,6.25)
+    {{\fsm\bfseries\color{cy}Selected, integration still to do}\;\tProp\\[.8mm]
+     {\fss\color{mu2}$\bullet$ F450 frame{;} guarded size TBD\\[.3mm]
+      $\bullet$ YDLIDAR G2 on ROS\,2\\[.3mm]
+      $\bullet$ \slam\ and an odometry / TF source\\[.3mm]
+      $\bullet$ \exl{,} navigation and PX4 interface\\[.3mm]
+      $\bullet$ RGB detection and grid tagging\\[.3mm]
+      $\bullet$ GCS app and arena test campaign\\[1mm]
+      {\fsxs\color{mu}No integration or flight evidence exists yet for any of these.}}};
+  \node[hdr,anchor=west] at (0,2.4) {PROTOTYPE EVIDENCE\hspace{1.5mm}};
+  \node[anchor=south west,inner sep=0] at (0,.3) {\imgph{img/sitl-screenshot.png}{4.15cm}{1.8cm}{Gazebo SITL screenshot}};
+  \node[anchor=south west,inner sep=0] at (4.8,.3) {\imgph{img/flight-test.png}{4.15cm}{1.8cm}{flight or bench photo}};
+  \node[anchor=south west,inner sep=0] at (9.6,.3) {\imgph{img/map-or-log.png}{4.15cm}{1.8cm}{map output or flight log}};
+\end{tikzpicture}
+\end{frame}
+
+% ============================================================================
+%  15  ROADMAP + DESIGN PRIORITIES
+% ============================================================================
+% SPEAKER NOTES (~1:00): Milestones are GATES, not dates -- the next-phase schedule is set by the
+% organisers, so we do not invent dates (TODO-TEAM: add yours if you have them). M0 is the baseline that
+% exists in the club repository. M1 to M9 are the engineering milestones: LiDAR on ROS 2; an odometry
+% source and TF tree; an indoor occupancy grid with slam_toolbox; explore_lite for frontier selection;
+% navigation outputs connected to PX4 through a control interface; RGB survivor detection and grid
+% tagging; live mapping, telemetry, video and survivor markers in the GCS; validation of autonomous
+% exploration, return-to-exit and failsafes; and finally an integrated mission within competition
+% constraints. The parallel track is the F450 airframe, guards, mass and endurance budget. Bottom row:
+% these are DESIGN PRIORITIES we will try to evidence with data. They are not claims of novelty or of
+% results. If a judge asks "what is different?", answer: fit to the Brief's rules -- fully onboard,
+% results-only link, cell-confidence tagging, safety-first envelope, simulation-first.
+\section{14\;/\;Roadmap and design priorities}
+\begin{frame}[t]{Roadmap: milestone gates, and four priorities we will back with data}
+\begin{tikzpicture}
+  \node[lbl,anchor=south west] at (0,5.75) {Gates, not dates: the next-phase schedule is set by the organisers.\hspace{2mm}\tTbd\ add your own dates};
+  \draw[ln,line width=1.2pt] (.3,5.4) -- (11.5,5.4);
+  \draw[ln,line width=1.2pt] (.3,3.75) -- (11.5,3.75);
+  \node[lbl,anchor=west] at (11.9,5.4) {continues below $\downarrow$};
+  \foreach \i/\h/\t in {0/M0 Baseline/PX4 + ROS\,2{,} SITL{,} teleop\;\tRepo,
+                        1/M1 LiDAR/Integrate YDLIDAR G2 with ROS\,2,
+                        2/M2 Odometry + TF/Establish an odometry source and TF tree\;\tTbd,
+                        3/M3 SLAM map/Generate an indoor occupancy grid with \slam,
+                        4/M4 Frontiers/Integrate \exl\ for autonomous frontier selection,
+                        5/M5 PX4 interface/Connect navigation outputs to PX4 through a control interface,
+                        6/M6 Detect + tag/RGB-based survivor detection and grid tagging,
+                        7/M7 GCS/Live map{,} telemetry{,} video and survivor markers,
+                        8/M8 Validate/Autonomous exploration{,} return-to-exit and failsafes,
+                        9/M9 Integrated mission/Mission within competition constraints}{
+    \pgfmathtruncatemacro{\rw}{int(\i/5)}\pgfmathtruncatemacro{\cl}{mod(\i,5)}
+    \pgfmathsetmacro{\xx}{.3+\cl*2.8}\pgfmathsetmacro{\yy}{5.4-\rw*1.65}
+    \node[circle,fill=bgnavy,draw=cy,line width=.9pt,minimum size=.3cm,inner sep=0] at (\xx,\yy) {};
+    \ifnum\i=0 \fill[grn] (\xx,\yy) circle (.07);\else\fill[cy] (\xx,\yy) circle (.07);\fi
+    \node[txt,text width=2.5cm,font=\fontsize{5.5}{6.8}\selectfont] at (\xx-.15,\yy-.33)
+       {{\fontsize{6.5}{8}\selectfont\bfseries\h}\\[.5mm]\color{mu2}\t};}
+  \node[tbd,anchor=north west,minimum width=14cm,minimum height=.45cm,text width=13.6cm,align=left] at (0,2.3)
+     {{\bfseries Parallel track}\;F450 airframe build{,} guards{,} mass and endurance budget; feeds M5--M9\;\tTbd};
+  \node[hdr,anchor=west] at (0,1.55) {DESIGN PRIORITIES\;--\;intended, to be substantiated by measurement (not yet results)};
+  \foreach \i/\h/\t in {0/Fully onboard/Mapping{,} detection and planning stay on the drone; the GCS only displays,
+                        1/Results-only link/Map deltas{,} tags{,} video and telemetry cross the link{,} not raw data,
+                        2/Cell-confident tagging/Tag a grid cell only when the uncertainty fits inside it,
+                        3/Simulation first/Gazebo SITL before arena time{,} to reduce risk in a confined space}{
+    \pgfmathsetmacro{\xx}{\i*3.55}
+    \node[blk,anchor=north west,text width=3.2cm,align=left,inner sep=4pt,minimum height=1.2cm] at (\xx,1.35)
+       {{\fsm\bfseries\color{cy}\h}\\[.5mm]{\fsxs\color{mu2}\t}};}
+\end{tikzpicture}
+\end{frame}
+
+% ============================================================================
+%  16  CONCLUSION
+% ============================================================================
+% SPEAKER NOTES (~0:30): Three words, then the ask. Close by repeating the honesty point: we know
+% precisely what is documented, what is proposed, and what we still owe -- and we have a test plan that
+% measures instead of asserts. Invite questions.
+% TODO-TEAM: tailor "Support we need" to your real blockers (grid pitch, scoring weights, eligibility).
+\section{15\;/\;Conclusion}
+\begin{frame}[t]{AeroXMD\,--\,AirMouse: autonomous, self-contained, safe by design}
+\begin{tikzpicture}
+  \foreach \i/\h/\t in {0/Autonomous/GPS-free pose{,} live 2D map{,} grid-tagged survivors and a safe exit; no input beyond START or ABORT,
+                        1/Self-contained/Everything is computed onboard in flight; one local link; no external network,
+                        2/Safe by design/Guarded propellers{,} geofence{,} five failsafes and an independent abort path}{
+    \pgfmathsetmacro{\xx}{\i*4.75}
+    \node[cyb,anchor=north west,text width=4.15cm,align=left,inner sep=5pt,minimum height=1.85cm,fill=pnl2] at (\xx,6.2)
+       {{\fontsize{11}{13}\selectfont\bfseries\color{cy}\h}\\[1mm]{\fss\color{mu2}\t}};}
+  \node[txt,text width=6.6cm] at (0,3.95)
+    {{\bfseries\color{ink}\fsm What we ask the panel to weigh}\\[.8mm]
+     {\fss\color{mu2}$\bullet$ A design traced requirement by requirement to the Mission Brief\\[.4mm]
+      $\bullet$ A clear line between documented, proposed and still to do\\[.4mm]
+      $\bullet$ A test plan that measures instead of asserting}};
+  \node[txt,text width=6.6cm] at (7.3,3.95)
+    {{\bfseries\color{amb}\fsm Support we need}\;\tTbd\\[.8mm]
+     {\fss\color{mu2}$\bullet$ Confirmation that the guarded F450 configuration is eligible (S2)\\[.4mm]
+      $\bullet$ Grid pitch and survivor-localisation tolerance\\[.4mm]
+      $\bullet$ Scoring weights for time vs.\ accuracy}};
+  \node[anchor=south west,inner sep=0,text=ink] at (0,.4) {\fontsize{16}{18}\selectfont\bfseries Questions?};
+  \node[anchor=south east,inner sep=0,text=mu,align=right,text width=6cm] at (14,.4)
+     {\fsxs Team AeroXMD\sep Team ID N2621827\\ \fsxs\ph{contact email / repository link}};
+\end{tikzpicture}
+\end{frame}
+
+% ============================================================================
+%  APPENDIX (not presented)
+% ============================================================================
+\appendix
+\section{Backup\;/\;Open inputs}
+\begin{frame}[t]{Backup: open inputs and questions for the organisers}
+\begin{tikzpicture}
+  \node[blk,draw=amb,anchor=north west,text width=6.5cm,align=left,inner sep=5pt,minimum height=4.8cm] at (0,6.2)
+    {{\fsm\bfseries\color{amb}TODO-TEAM: replace placeholders}\;\tTbd\\[1mm]
+     {\fss\color{mu2}$\bullet$ Presenter names, roles, institution (slide 1)\\[.5mm]
+      $\bullet$ Guarded F450 dimensions, mass budget, motors, battery (slides 5, 10, 11, 12)\\[.5mm]
+      $\bullet$ Companion computer, RGB camera model and mount (slide 5)\\[.5mm]
+      $\bullet$ Odometry source, sensor fusion, navigation stack, PX4 command interface (slides 5, 6)\\[.5mm]
+      $\bullet$ Detector, dataset and detection-to-grid transform; link hardware (slides 8, 9)\\[.5mm]
+      $\bullet$ Real SITL, bench and flight evidence in \texttt{img/}: \texttt{sitl-screenshot.png}, \texttt{flight-test.jpg}, \texttt{map-or-log.png}, \texttt{live-feed-sample.jpg}\\[.5mm]
+      $\bullet$ Any dates for the roadmap (slide 15)\\[.5mm]
+      $\bullet$ Contact details (slide 16)}};
+  \node[blk,draw=cy,anchor=north west,text width=6.5cm,align=left,inner sep=5pt,minimum height=4.8cm] at (7.5,6.2)
+    {{\fsm\bfseries\color{cy}Questions to clarify with the organisers}\\[1mm]
+     {\fss\color{mu2}$\bullet$ Is a team-assembled F450 frame kit eligible under S2, or must the airframe be fully team-designed?\\[.5mm]
+      $\bullet$ Grid pitch of the modular grid, and the tolerance for a ``correct grid box''\\[.5mm]
+      $\bullet$ Scoring weights: completion time vs.\ mapping accuracy vs.\ localisation accuracy\\[.5mm]
+      $\bullet$ Permitted radio bands and interference rules for the local link\\[.5mm]
+      $\bullet$ Exact semantics of ``safety abort / emergency stop'' for the operator\\[.5mm]
+      $\bullet$ Lighting conditions and survivor posture / occlusion in the arena\\[.5mm]
+      $\bullet$ Arena wall material and finish: any glass or reflective surfaces that could affect a 2D LiDAR?}};
+\end{tikzpicture}
+\end{frame}
+
+\end{document}

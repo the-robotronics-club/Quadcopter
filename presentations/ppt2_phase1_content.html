@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NIDAR AirMouse – Progress Review 2 – Team AeroXMD</title>
+<!--
+  NIDAR 2026-27 | AirMouse | Progress Review 2 | Team AeroXMD (N2621827), IIT Mandi
+  PHASE 1: content and structure only. Deliberately unstyled (monochrome, no
+  animation). Visual identity is Phase 2.
+
+  EDITING
+    - One <section class="slide"> per slide, in presentation order.
+    - Status tags: <span class="tag">TAG</span>. Vocabulary is defined on slide 2
+      and used consistently: PROPOSED, DESIGNED, IN DEVELOPMENT, IMPLEMENTED,
+      SIM-TESTED, VALIDATED. Nothing in this deck is VALIDATED (no hardware flight
+      evidence exists in the repository).
+    - Speaker notes: <aside class="notes"> inside a slide. Press N to show/hide.
+    - Slides with class "internal" are for the team only. Press I to show/hide them.
+      They are hidden by default and must be removed before submission.
+  SOURCES: see presentations/ppt2_content_audit.md and ppt2_progress_matrix.md.
+-->
+<style>
+  :root { --ink: #111; --muted: #555; --rule: #999; --bg: #fff; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #ddd; color: var(--ink);
+    font-family: Arial, Helvetica, sans-serif; }
+  .deck { position: relative; width: 100vw; height: 100vh; }
+  .slide { display: none; position: absolute; inset: 0; margin: auto;
+    width: min(100vw, calc(100vh * 16 / 9)); height: min(100vh, calc(100vw * 9 / 16));
+    background: var(--bg); padding: 2.2% 3% 4% 3%; overflow: auto;
+    font-size: clamp(10px, 1.32vw, 22px); line-height: 1.32; }
+  .slide.active { display: block; }
+  .slide.internal { border: 4px dashed #000; }
+  body:not(.show-internal) .slide.internal { display: none !important; }
+  .kicker { font-size: .78em; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0; }
+  h1 { font-size: 1.75em; margin: .1em 0 .2em 0; }
+  h2 { font-size: 1.02em; margin: .6em 0 .25em 0; }
+  h3 { font-size: .95em; margin: .4em 0 .2em 0; }
+  p { margin: .25em 0; }
+  .lead { font-size: 1.02em; margin-bottom: .5em; }
+  ul, ol { margin: .2em 0 .3em 1.2em; padding: 0; }
+  li { margin: .1em 0; }
+  table { border-collapse: collapse; width: 100%; font-size: .8em; margin: .3em 0; }
+  th, td { border: 1px solid var(--rule); padding: .22em .4em; vertical-align: top; text-align: left; }
+  th { background: #eee; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6em; }
+  .cols3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.2em; }
+  .box { border: 1px solid var(--rule); padding: .45em .65em; margin: .3em 0; }
+  .small { font-size: .78em; }
+  .muted { color: var(--muted); }
+  .tag { display: inline-block; border: 1px solid #000; padding: 0 .3em; font-size: .68em;
+    font-weight: bold; letter-spacing: .03em; white-space: nowrap; vertical-align: .1em; }
+  .confirm { border-style: dashed; }
+  pre { font-family: "Courier New", monospace; font-size: .72em; line-height: 1.25;
+    border: 1px solid var(--rule); padding: .5em; margin: .3em 0; overflow-x: auto; }
+  code { font-family: "Courier New", monospace; font-size: .92em; }
+  .eq { font-family: "Times New Roman", serif; font-size: 1.05em; margin: .3em 0 .3em 1em; }
+  .footer { position: absolute; left: 3%; right: 3%; bottom: 1.2%; font-size: .62em; color: var(--muted);
+    display: flex; justify-content: space-between; border-top: 1px solid #ccc; padding-top: .2em; }
+  .notes { display: none; margin-top: .8em; padding: .5em; border: 1px dotted #666;
+    font-size: .74em; color: #333; }
+  body.show-notes .notes { display: block; }
+  nav.controls { position: fixed; right: 10px; bottom: 10px; display: flex; gap: 6px; align-items: center;
+    font-size: 13px; background: #fff; border: 1px solid #999; padding: 4px 6px; z-index: 10; }
+  nav.controls button { font: inherit; padding: 2px 10px; cursor: pointer; }
+  .title-block { margin-top: 6%; }
+  .title-block h1 { font-size: 2.6em; }
+  @media print {
+    body { background: #fff; }
+    nav.controls { display: none; }
+    .deck { height: auto; }
+    .slide { display: block !important; position: relative; page-break-after: always; width: 100%; height: auto; min-height: 100vh; }
+    body:not(.show-internal) .slide.internal { display: none !important; }
+  }
+</style>
+</head>
+<body>
+<main class="deck" id="deck">
+
+<!-- ======================================================================= 1 -->
+<section class="slide" data-title="Title">
+  <div class="title-block">
+    <p class="kicker">NIDAR 2026–27 · Problem Statement 2 · Track 1 Drone Innovation · Progress Review 2</p>
+    <h1>AirMouse</h1>
+    <p class="lead">Autonomous GPS-denied indoor search, mapping and survivor localisation UAV</p>
+    <p><strong>From concept to a complete autonomy stack in simulation</strong></p>
+    <hr>
+    <p><strong>Team AeroXMD</strong> · Team ID <strong>N2621827</strong></p>
+    <p>Indian Institute of Technology Mandi · Mandi, Himachal Pradesh, India</p>
+    <p class="muted">Mission: AirMouse · 11 active members</p>
+  </div>
+  <aside class="notes">~0:30. One-sentence promise: "At Review 1 we had a design with TBDs. Today the full software loop
+    (GPS-free pose, live map, autonomous search, survivor tagging, return and land) runs end to end in PX4 SITL
+    + Gazebo. The airframe and sensors are not yet flight-integrated; we will be precise about that."</aside>
+  <div class="footer"><span>AeroXMD · N2621827 · NIDAR AirMouse · Progress Review 2</span><span class="pg"></span></div>
+</section>
+
+<!-- ======================================================================= 2 -->
+<section class="slide" data-title="Mission and how to read this deck">
+  <p class="kicker">01 · Mission recap</p>
+  <h1>The mission, and what this review must show</h1>
+  <div class="cols">
+    <div>
+      <h2>Problem (from the Mission Brief)</h2>
+      <ul>
+        <li>Simulated structural collapse; rescuers cannot enter. No GPS/GNSS, no external network.</li>
+        <li>Unknown covered maze ≤ 15 × 15 m, corridors ≥ 1 m, 2 × 2 m rooms, ≥ 8 ft clearance.</li>
+        <li>Up to <strong>6 survivors</strong> (humans or dummies) in different rooms.</li>
+        <li>Launch from 2 ft × 2 ft; same point for entry and exit; ≤ 30 min flight; ≤ 10 kg.</li>
+        <li>Operator may only <strong>START</strong> and <strong>ABORT / E-STOP</strong>.</li>
+      </ul>
+      <h2>Required system capabilities</h2>
+      <ol>
+        <li>GPS-free state estimation</li>
+        <li>Live 2D map, streamed during flight</li>
+        <li>Autonomous exploration and return to exit</li>
+        <li>Onboard survivor detection + grid-box tagging</li>
+        <li>GCS: status, live video, map, pose, survivor cells</li>
+        <li>Failsafes: battery, link loss, geofence, abort, recall</li>
+      </ol>
+    </div>
+    <div>
+      <h2>Status vocabulary used on every slide</h2>
+      <table>
+        <tr><th>Tag</th><th>Meaning</th></tr>
+        <tr><td><span class="tag">PROPOSED</span></td><td>Intent or selection; no design detail or code</td></tr>
+        <tr><td><span class="tag">DESIGNED</span></td><td>Specified (parameters, interfaces); not coded</td></tr>
+        <tr><td><span class="tag">IN DEVELOPMENT</span></td><td>Partially coded, or offline / stand-alone only</td></tr>
+        <tr><td><span class="tag">IMPLEMENTED</span></td><td>Code in the repository, wired into the launch system</td></tr>
+        <tr><td><span class="tag">SIM-TESTED</span></td><td>Exercised in the end-to-end PX4 SITL + Gazebo mission</td></tr>
+        <tr><td><span class="tag">VALIDATED</span></td><td>Shown on real hardware with recorded evidence</td></tr>
+      </table>
+      <div class="box"><strong>Honest headline:</strong> no subsystem is <span class="tag">VALIDATED</span> yet.
+        Our progress since Review 1 is a complete, integrated autonomy stack that is
+        <span class="tag">SIM-TESTED</span>, plus airframe assembly that has started.</div>
+    </div>
+  </div>
+  <aside class="notes">Same tag discipline as Review 1 (BRIEF / PROPOSED / REPO / TBD), refined into maturity levels so the
+    panel can see movement along the ladder rather than a binary done / not done.</aside>
+  <div class="footer"><span>AeroXMD · N2621827 · NIDAR AirMouse · Progress Review 2</span><span class="pg"></span></div>
+</section>
+
+<!-- ======================================================================= 3 -->
+<section class="slide" data-title="Review 1 baseline">
+  <p class="kicker">02 · Baseline</p>
+  <h1>Review 1: what we proposed, and what we left open</h1>
+  <p class="lead">Review 1 presented one onboard loop, <em>sense → estimate → map → decide → act</em>, with selected
+    components and explicitly unresolved interfaces. Nothing was integrated or flown.</p>
+  <table>
+    <tr><th>Stage</th><th>Review 1 proposal</th><th>Review 1 status</th></tr>
+    <tr><td>Airframe</td><td>Team-assembled F450 frame; guards, motors, battery, mass budget TBD</td><td><span class="tag">PROPOSED</span> TBD</td></tr>
+    <tr><td>Sense</td><td>YDLIDAR G2 (2D scans) + RGB camera; aiding sensors (height, odometry) TBD</td><td><span class="tag">PROPOSED</span></td></tr>
+    <tr><td>Estimate</td><td>"Odometry + TF source: TBD"; fusion with PX4 an <em>open interface</em></td><td>TBD</td></tr>
+    <tr><td>Map</td><td><code>slam_toolbox</code> 2D occupancy grid</td><td><span class="tag">PROPOSED</span></td></tr>
+    <tr><td>Decide</td><td><code>explore_lite</code> frontier goals; navigation stack TBD</td><td><span class="tag">PROPOSED</span> TBD</td></tr>
+    <tr><td>Act</td><td>Control interface to PX4: TBD</td><td>TBD</td></tr>
+    <tr><td>Survivors</td><td>Detector model TBD; detection-to-grid transform TBD (monocular gives bearing, not range); "tag only when the cell is unambiguous"</td><td><span class="tag">PROPOSED</span> TBD</td></tr>
+    <tr><td>GCS</td><td>UI mock-up only; link hardware TBD</td><td><span class="tag">PROPOSED</span></td></tr>
+    <tr><td>Safety</td><td>Five failsafes with thresholds TBD; abort vs. E-stop distinction</td><td><span class="tag">PROPOSED</span></td></tr>
+    <tr><td>Evidence</td><td>Club repo: PX4 ↔ ROS 2 bridge docs, keyboard teleop, SITL workflow. Prototype-evidence slots were empty placeholders.</td><td>Baseline M0</td></tr>
+  </table>
+  <aside class="notes">This is the yardstick. Every later slide answers: which of these TBDs did we close, how, and with what evidence?</aside>
+  <div class="footer"><span>AeroXMD · N2621827 · NIDAR AirMouse · Progress Review 2</span><span class="pg"></span></div>
+</section>
+
+<!-- ======================================================================= 4 -->
+<section class="slide" data-title="Progress since Review 1">
+  <p class="kicker">03 · Progress overview</p>
+  <h1>Since Review 1: every software TBD has a working implementation in simulation</h1>
+  <div class="cols">
+    <div>
+      <h2>Closed (implemented and run in the simulated mission)</h2>
+      <ul>
+        <li><strong>Odometry source:</strong> our own LiDAR scan-to-map ICP, fused by PX4 EKF2 as external vision. No GPS, no compass.</li>
+        <li><strong>Navigation stack:</strong> Nav2 (A* global planner + MPPI omnidirectional controller).</li>
+        <li><strong>PX4 control interface:</strong> <code>nav2_px4_bridge</code>, velocity + acceleration setpoints over uXRCE-DDS.</li>
+        <li><strong>Exploration:</strong> <code>explore_lite</code> replaced by our own camera-coverage planner (reason on slide 10).</li>
+        <li><strong>Detection-to-grid:</strong> depth image + camera pose → map point → arena grid label (e.g. "B3").</li>
+        <li><strong>Mission manager:</strong> full state machine, operator input limited to START / RECALL / ABORT / CUT MOTORS.</li>
+        <li><strong>Failsafes:</strong> all five Brief failsafes in software, with thresholds.</li>
+        <li><strong>GCS:</strong> RViz ground station with map, camera feed, survivor markers, buttons and health panel.</li>
+        <li><strong>Simulation:</strong> PX4 ↔ Gazebo Ignition bridge, maze generator up to the competition 15 × 15 m / 1 m case.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>Evidence</h2>
+      <ul class="small">
+        <li>Commit <code>afbade4</code> (20 Dec 2026): 54 files, ~4,500 inserted lines, 6 ROS 2 packages added or extended; further tuning is still uncommitted.</li>
+        <li>29 functional unit tests (exploration, failsafes, health, grid labelling, scan matching, frame conversion, maze generation).</li>
+        <li>Full-mission simulation recording: <a href="https://youtu.be/QCpkPOnU6uw">youtu.be/QCpkPOnU6uw</a></li>
+        <li>Airframe assembly photos (24 Aug 2026).</li>
+      </ul>
+      <h2>Still open</h2>
+      <ul>
+        <li>No hardware flight; no sensor mounted and flown on the airframe.</li>
+        <li>Guards, mass budget, launch-footprint measurement.</li>
+        <li>Companion computer and local link hardware.</li>
+        <li>Detector on real people; real-world metrics.</li>
+      </ul>
+      <div class="box small">Transition: <strong>planning → implementation</strong> is complete for software.
+        <strong>Implementation → validation</strong> is the next phase.</div>
+    </div>
+  </div>
+  <aside class="notes">Lead with the closed TBDs, then the open ones. Do not say "works"; say "runs end to end in SITL".</aside>
+  <div class="footer"><span>AeroXMD · N2621827 · NIDAR AirMouse · Progress Review 2</span><span class="pg"></span></div>
+</section>
+
+<!-- ======================================================================= 5 -->
+<section class="slide" data-title="Hardware development">
+  <p class="kicker">04 · Hardware</p>
+  <h1>Hardware: airframe assembly has started; flight integration has not</h1>
+  <div class="cols">
+    <div>
+      <table>
+        <tr><th>Item</th><th>Current state</th><th>Status</th></tr>
+        <tr><td>F450 frame, motors, ESCs, propellers, RC</td><td>Assembled on the bench (photos, 24 Aug 2026). No guards fitted. Flight history not recorded in the repo.</td><td><span class="tag">IN DEVELOPMENT</span></td></tr>
+        <tr><td>Flight controller</td><td>PX4. Repo docs describe Pixhawk 6C. GPS-denied PX4 parameter set written (<code>px4_gps_denied.params</code>).</td><td>Params <span class="tag">SIM-TESTED</span></td></tr>
+        <tr><td>Companion computer</td><td>Repo docs: Jetson Orin Nano 8 GB (reference stack). Not selected or integrated for the competition build.</td><td><span class="tag">PROPOSED</span></td></tr>
+        <tr><td>2D LiDAR</td><td>YDLIDAR G2 selected. Stack expects a 360° 2D LiDAR on <code>/scan</code>.</td><td><span class="tag">PROPOSED</span> <span class="tag confirm">BENCH?</span></td></tr>
+        <tr><td>Downward range finder</td><td><strong>New requirement</strong>: EKF2 height reference (<code>EKF2_HGT_REF=2</code>). Part not chosen.</td><td><span class="tag">DESIGNED</span></td></tr>
+        <tr><td>RGB-D camera</td><td><strong>New requirement</strong>: depth needed to range survivors. Simulated as an OAK-D Lite model. Part not chosen.</td><td><span class="tag">DESIGNED</span></td></tr>
+        <tr><td>Propeller guards</td><td>Not designed for the F450. The simulated compact design uses ducts.</td><td><span class="tag">PROPOSED</span></td></tr>
+        <tr><td>Local link</td><td>Hardware not selected</td><td><span class="tag">PROPOSED</span></td></tr>
+      </table>
+    </div>
+    <div>
+      <h2>Finding: the footprint drives the airframe choice</h2>
+      <p>In the competition-scale simulation (1 m corridors), the X500 spans <strong>~0.75 m</strong> across its propeller tips on the diagonal,
+        leaving <strong>~0.1 m</strong> each side <em>before</em> guards. Review 1's F450 envelope check (derived, not measured) left only ~19 mm of guard wall inside the 0.61 m launch square.</p>
+      <p>We therefore modelled a <strong>compact airframe</strong> (0.41 m wide, ducted 6-inch propellers) and tuned PX4 for it
+        (rotor geometry, rate gains, hover thrust). It is the default drone for the hard (competition-size) maze.</p>
+      <div class="box small"><strong>Status:</strong> compact airframe is a <span class="tag">SIM-TESTED</span> design concept only. Its mass, thrust and endurance are
+        simulation parameters, not measurements. The choice between a guarded F450 and a compact ducted build is <strong>open</strong>.</div>
+      <h2>Remaining work</h2>
+      <ul class="small">
+        <li>Decide airframe; design guards; measure guarded footprint against 0.61 m.</li>
+        <li>Mass and power budget with all sensors and the companion computer.</li>
+        <li>Mount LiDAR, range finder and RGB-D camera; publish their static TFs.</li>
+        <li>Bench-test PX4 with external-vision input before the first tethered flight.</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Be explicit: the bench F450 is real; the compact drone exists only in simulation. Any statement about F450 flights
+    or LiDAR bench runs must be confirmed by the hardware team before presenting (see internal list).</aside>
+  <div class="footer"><span>AeroXMD · N2621827 · NIDAR AirMouse · Progress Review 2</span><span class="pg"></span></div>
+</section>
+
+<!-- ======================================================================= 6 -->
+<section class="slide" data-title="System architecture">
+  <p class="kicker">05 · Architecture</p>
+  <h1>Architecture now: every Review 1 "TBD" box is a concrete node</h1>
+<pre>
+ SENSING (onboard)                  COMPANION COMPUTER (ROS 2 Humble)                           PX4 FLIGHT CONTROLLER
+ ───────────────────                ──────────────────────────────────────────                  ─────────────────────
+ 2D LiDAR  /scan ───┬──────────────► lidar_odometry (ICP scan-to-map) ──► external_odometry_bridge ──► EKF2 (EV pos + yaw,
+                    │                                                     /fmu/in/vehicle_visual_odometry     range-finder height,
+                    ├──► slam_toolbox ── /map ──┬──► Nav2 planner (A*)                                          no GPS, no mag)
+                    └──► Nav2 costmaps          │      └► MPPI controller ── /cmd_vel ──► nav2_px4_bridge ──► offboard velocity
+ Range finder (down) ───────────────────────────┼──────────────────────────────────────────────────────────►  + accel setpoints
+ RGB camera /camera/image_raw ──► detection_node (YOLO) ──► survivor_mapper ◄── /depth_camera   ◄── /odom, TF (from PX4 estimate)
+                                                          │  (depth + TF → map → grid "B3")
+                                                          ▼
+                                        mission_manager ◄─┘ (state machine, coverage explorer, failsafes) ── VehicleCommand ──► arm / mode / land
+                                        health_monitor ── /diagnostics
+                                                 ▲   │ /mission/status, /survivors, markers, annotated video
+                              ───────────────────┼───┼────────── local link (hardware TBD) ─────────────────────
+ GROUND STATION                                  │   ▼
+ RViz: map, scan, path, trail, grid, survivor markers, camera feed · health_panel · buttons START / RECALL / ABORT / CUT MOTORS
+</pre>
+  <div class="cols small">
+    <div>
+      <h3>Key design decisions</h3>
+      <ul>
+        <li><strong>PX4 stays the state estimator.</strong> LiDAR odometry enters EKF2 as external vision; ROS consumes PX4's fused estimate as <code>/odom</code>. This answers Review 1's open "odometry ↔ PX4" interface.</li>
+        <li><strong>One setpoint publisher</strong> (<code>nav2_px4_bridge</code>); only <code>mission_manager</code> arms or changes mode.</li>
+        <li><strong>Swappable odometry:</strong> <code>odometry:=external</code> accepts a VIO topic instead of LiDAR odometry (hook only; no VIO node exists).</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Same launch file in simulation and on the drone</h3>
+      <ul>
+        <li><code>mission.launch.py</code> (onboard) and <code>ground_station.launch.py</code> (GCS) are separated.</li>
+        <li>In simulation, <code>px4_ignition_bridge</code> replaces the hardware sensors and motors.</li>
+        <li>On hardware, the stack needs <code>/scan</code>, <code>/camera/image_raw</code>, <code>/depth_camera</code> and static TFs. <span class="tag">DESIGNED</span>, not yet run.</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Walk left to right. Emphasise the estimator decision: we did not build a second estimator in ROS; PX4 fuses our
+    LiDAR pose with its IMU, so attitude control and failsafes keep one source of truth.</aside>
+  <div class="footer"><span>AeroXMD · N2621827 · NIDAR AirMouse · Progress Review 2</span><span class="pg"></span></div>
+</section>
+
+<!-- ======================================================================= 7 -->
+<section class="slide" data-title="Software modules">
+  <p class="kicker">06 · Software architecture</p>
+  <h1>ROS 2 software: modules, interfaces and integration status</h1>
+  <table>
+    <tr><th>Package / node</th><th>Role</th><th>Inputs → outputs</th><th>Status</th></tr>
+    <tr><td><code>quadcopter_localization</code> / <code>lidar_odometry</code></td><td>GPS-free planar pose</td><td><code>/scan</code> → <code>/lidar/odometry</code></td><td><span class="tag">SIM-TESTED</span></td></tr>
+    <tr><td><code>external_odometry_bridge</code></td><td>Feed pose to PX4; validate jumps, signal resets</td><td>Odometry (FLU) → <code>VehicleOdometry</code> (FRD)</td><td><span class="tag">SIM-TESTED</span></td></tr>
+    <tr><td><code>quadcopter_bringup</code> / <code>nav2_px4_bridge</code></td><td>Nav2 ↔ PX4 offboard; publish <code>/odom</code> + TF</td><td><code>/cmd_vel</code>, altitude → <code>TrajectorySetpoint</code> @ 20 Hz</td><td><span class="tag">SIM-TESTED</span></td></tr>
+    <tr><td><code>slam_toolbox</code> + Nav2 (third-party, configured)</td><td>Map, planning, control</td><td><code>/scan</code>, TF → <code>/map</code>, <code>/cmd_vel</code></td><td><span class="tag">SIM-TESTED</span></td></tr>
+    <tr><td><code>survivor_detection</code> / <code>detection_node</code></td><td>Person detection + tracking</td><td>Image → boxes, torso point, timestamp; annotated image</td><td><span class="tag">SIM-TESTED</span></td></tr>
+    <tr><td><code>quadcopter_mapping</code> / <code>survivor_mapper</code></td><td>3D localisation, merge, grid label</td><td>Detections, depth, TF → <code>/survivors</code>, markers</td><td><span class="tag">SIM-TESTED</span></td></tr>
+    <tr><td><code>quadcopter_missions</code> / <code>mission_manager</code></td><td>State machine, exploration, failsafes</td><td>Map, pose, PX4 status, commands → Nav2 goals, PX4 commands</td><td><span class="tag">SIM-TESTED</span></td></tr>
+    <tr><td><code>health_monitor</code>, <code>health_panel</code>, <code>mission_display</code></td><td>Diagnostics + GCS rendering + buttons</td><td>All topics → <code>/diagnostics</code>, panel image, RViz markers</td><td><span class="tag">SIM-TESTED</span></td></tr>
+    <tr><td><code>px4_ignition_bridge</code> (C++)</td><td>Unmodified PX4 SITL ↔ Gazebo Fortress via MAVLink HIL</td><td>IMU, baro, range ↔ actuator outputs</td><td><span class="tag">IMPLEMENTED</span> sim tooling</td></tr>
+    <tr><td><code>maze_world</code>, <code>worlds/</code>, floorplan generator</td><td>Test environments</td><td>Seed, difficulty → SDF world + survivor list</td><td><span class="tag">IMPLEMENTED</span> sim tooling</td></tr>
+    <tr><td><code>maze_solving</code>, <code>cv-human-detection</code>, <code>quadcopter_perception</code></td><td>Exploratory studies (offline coverage planning, YOLOv8 webcam detector, segmentation)</td><td>Stand-alone scripts, not in the mission launch</td><td><span class="tag">IN DEVELOPMENT</span></td></tr>
+  </table>
+  <p class="small"><strong>Engineering practice:</strong> core algorithms (explorer, failsafe rules, grid labels, scan matcher, health rules) are written without ROS dependencies, so they are unit-tested in isolation; ROS nodes are thin wrappers.</p>
+  <aside class="notes">"SIM-TESTED" here means it runs inside the full SITL mission, not that it met a quantitative target. Quantitative targets come later (slide 14).</aside>
+  <div class="footer"><span>AeroXMD · N2621827 · NIDAR AirMouse · Progress Review 2</span><span class="pg"></span></div>
+</section>
+
+<!-- ======================================================================= 8 -->
+<section class="slide" data-title="Localisation and state estimation">
+  <p class="kicker">07 · Localisation and state estimation</p>
+  <h1>GPS-free localisation: LiDAR scan-to-map ICP fused in PX4 EKF2</h1>
+  <div class="cols">
+    <div>
+      <p><strong>Problem.</strong> Review 1 left the odometry source TBD and noted that <code>slam_toolbox</code> alone is not aerial state estimation.</p>
+      <p><strong>Approach.</strong> Match every scan to an <em>accumulated point map</em> (not the previous scan), so drift stays bounded when the drone sees a place again.</p>
+      <p><strong>Implementation</strong> (<code>scan_matcher.py</code>): point-to-line ICP, 20 Gauss-Newton iterations, shrinking match radius, robust weights, weak motion prior:</p>
+      <p class="eq">x* = argmin<sub>x</sub> Σ<sub>i</sub> w<sub>i</sub> [ n<sub>i</sub><sup>T</sup>( R(θ) p<sub>i</sub> + t − q<sub>i</sub> ) ]² + ‖x − x̂‖²<sub>Λ</sub>,
+        &nbsp; w<sub>i</sub> = 1 / max(1, |r<sub>i</sub>| / 0.03 m)</p>
+      <ul class="small">
+        <li>x = (t<sub>x</sub>, t<sub>y</sub>, θ); x̂ = constant-velocity prediction; the prior only matters in featureless corridors.</li>
+        <li>Normals estimated per beam; matches with normals more than ~37° apart rejected (keeps the two faces of a thin wall apart).</li>
+        <li>Keyframe insert every 0.3 m or 0.25 rad; map capped at 40,000 points.</li>
+        <li>Match rejected if &lt; 50 % inliers → <strong>nothing is published</strong>, so PX4 sees the loss and the failsafe lands, rather than flying on an invented pose.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>Fusion into PX4</h2>
+      <table>
+        <tr><th>PX4 parameter</th><th>Value</th><th>Effect</th></tr>
+        <tr><td><code>EKF2_GPS_CTRL</code></td><td>0</td><td>never fuse GPS</td></tr>
+        <tr><td><code>EKF2_MAG_TYPE</code></td><td>5</td><td>no compass (indoor distortion)</td></tr>
+        <tr><td><code>EKF2_EV_CTRL</code></td><td>9</td><td>fuse horizontal position + yaw from odometry</td></tr>
+        <tr><td><code>EKF2_HGT_REF</code></td><td>2</td><td>height from downward range finder</td></tr>
+        <tr><td><code>COM_ARM_WO_GPS</code></td><td>2</td><td>allow arming without GPS</td></tr>
+      </table>
+      <ul class="small">
+        <li>Arbitrary-heading FRD frame (<code>POSE_FRAME_FRD</code>): no north reference needed.</li>
+        <li>Jumps &gt; 0.5 m are signalled to EKF2 as a reset, not read as motion.</li>
+        <li>Covariance passed through; height variance set high (a 2D LiDAR knows nothing about height).</li>
+      </ul>
+      <h2>Result and limitations</h2>
+      <ul class="small">
+        <li><span class="tag">SIM-TESTED</span>: holds pose through full simulated missions; unit test tracks a flight through a maze and rejects an unrelated scan.</li>
+        <li><strong>Not measured:</strong> drift over a 30-minute flight, error against ground truth.</li>
+        <li>Assumes near-level flight; tilt and real LiDAR timing are not characterised. <span class="tag">VALIDATED</span>: no.</li>
+        <li>VIO / optical flow / stereo odometry: input hook exists, <strong>no implementation</strong>.</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">The design choice that matters: PX4 remains the single estimator; we feed it. The ICP-to-map approach is our own code,
+    because slam_toolbox's matching bent the map in 1 m corridors (next slide).</aside>
+  <div class="footer"><span>AeroXMD · N2621827 · NIDAR AirMouse · Progress Review 2</span><span class="pg"></span></div>
+</section>
+
+<!-- ======================================================================= 9 -->
+<section class="slide" data-title="Perception and mapping">
+  <p class="kicker">08 · Perception and mapping</p>
+  <h1>Perception and mapping: LiDAR builds the map, depth ranges the survivors</h1>
+  <div class="cols">
+    <div>
+      <h2>LiDAR pipeline</h2>
+      <ul>
+        <li>Simulated 2D LiDAR: 720 beams, 10 Hz, 0.10–0.15 m to 12 m, optional Gaussian noise σ = 12 mm.</li>
+        <li><code>slam_toolbox</code> (online async) draws a 5 cm occupancy grid, published as <code>/map</code> during flight.</li>
+        <li>Nav2 local (8 × 8 m rolling) and global costmaps from <code>/scan</code>; 0.8 m inflation.</li>
+        <li>Map anchored to the take-off pose: the arena grid is defined as "columns A, B, C… left to right, rows 1, 2, 3… away from the entry".</li>
+      </ul>
+      <h2>Finding: double correction bends the map</h2>
+      <p class="small"><strong>Problem:</strong> with <code>slam_toolbox</code>'s own scan matching on top of our LiDAR odometry, the map bent by <strong>~6°</strong> in 1 m corridors (simulation).
+        <strong>Root cause:</strong> look-alike corridors are corrected twice. <strong>Solution:</strong> with LiDAR odometry, SLAM only draws the map; scan matching and loop closure are switched on again automatically if a drifting VIO is used. Loop-closure search is capped at 1.0 m, so it can never shift the map by a whole maze cell.</p>
+    </div>
+    <div>
+      <h2>Camera pipeline</h2>
+      <ul>
+        <li>Simulated RGB-D camera (OAK-D Lite model): colour for detection, depth for ranging survivors.</li>
+        <li>Optional <code>depthimage_to_laserscan</code> path exists (off by default).</li>
+        <li>Image enhancement: CLAHE low-light correction + dark-channel dehazing (switchable).</li>
+      </ul>
+      <h2>Stereo / depth status</h2>
+      <table class="small">
+        <tr><th>Capability</th><th>Status</th></tr>
+        <tr><td>Depth used for survivor range</td><td><span class="tag">SIM-TESTED</span></td></tr>
+        <tr><td>Depth as obstacle scan</td><td><span class="tag">IMPLEMENTED</span> (option, not used)</td></tr>
+        <tr><td>Stereo/visual odometry</td><td><span class="tag">PROPOSED</span> (hook only)</td></tr>
+        <tr><td>Real camera selected and calibrated</td><td><span class="tag">PROPOSED</span></td></tr>
+        <tr><td>Semantic segmentation (YOLOv8-seg webcam experiment)</td><td><span class="tag">IN DEVELOPMENT</span>, not integrated</td></tr>
+      </table>
+      <h2>Not yet done</h2>
+      <ul class="small">
+        <li>Room / corridor labelling on the map (Brief: "where feasible").</li>
+        <li>Map accuracy against surveyed ground truth (Review 1 metric).</li>
+        <li>Real-LiDAR behaviour on arena panels (reflective or uniform surfaces).</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Note that Review 1 proposed an RGB camera only. We added depth because a monocular image gives bearing, not range.
+    The real RGB-D sensor is still to be chosen.</aside>
+  <div class="footer"><span>AeroXMD · N2621827 · NIDAR AirMouse · Progress Review 2</span><span class="pg"></span></div>
+</section>
+
+<!-- ======================================================================= 10 -->
+<section class="slide" data-title="Navigation and exploration">
+  <p class="kicker">09 · Autonomous navigation and exploration</p>
+  <h1>Exploration: search until the <em>camera</em> has seen every reachable place</h1>
+  <div class="cols">
+    <div>
+      <p><strong>Problem.</strong> Classic frontier exploration (<code>explore_lite</code>, proposed in Review 1) stops when the <em>LiDAR</em> map has no frontiers.
+        The LiDAR sees into rooms the camera never looked into, so the search would end early and miss survivors.</p>
+      <p><strong>Approach</strong> (<code>explorer.py</code>, our own): a target is any free cell the camera has not properly seen, or any frontier with unknown space.</p>
+      <ol class="small">
+        <li>Resample the SLAM map into a fixed 5 cm grid; fill LiDAR beam gaps.</li>
+        <li>Ray-cast the camera frustum (1.0 rad FOV, 0.6 m (0.8 m compact) to 3 m) each cycle; a cell counts as seen after <strong>6 frames</strong> (a glimpse is too short for the detector).</li>
+        <li>Reachability: distance transform for clearance ≥ robot radius + margin, then graph shortest paths (Dijkstra) from the drone.</li>
+        <li>Cluster targets; choose a viewpoint that can see the cluster, minimising travel + clearance penalty − √area bonus.</li>
+        <li>Give up on unreachable targets; retry them only if new area was seen since last time.</li>
+        <li>Nothing left → <strong>RETURN</strong> to the entry and land.</li>
+      </ol>
+      <p class="small">Unit-tested: covers every room, a glimpse is not "seen", never plans outside the arena, small frontiers still explored, abandoned targets retried only after progress.</p>
+    </div>
+    <div>
+      <h2>Navigation and control</h2>
+      <ul class="small">
+        <li>Nav2 <code>NavigateToPose</code>; global: NavFn A* (unknown allowed); local: <strong>MPPI, omnidirectional</strong>.
+          A multirotor can slide sideways; car-like steering made it stop and reverse at every wall end in 1 m corridors.</li>
+        <li>Limits: 0.9 m/s forward, 0.5 m/s lateral, 1.5 rad/s yaw; altitude 1.2 m.</li>
+        <li><code>nav2_px4_bridge</code>: body velocity → NED, 20 Hz, 0.5 s command timeout → hover.</li>
+      </ul>
+      <h2>Finding: control lag caused wall strikes</h2>
+      <p class="small"><strong>Observed (sim):</strong> velocity-only setpoints left PX4 trailing the command by <strong>~0.6 s (~0.4 m)</strong>.
+        <strong>Fix:</strong> also send the command's rate of change as acceleration feed-forward (limited to 2.5 m/s², smoothed).
+        <strong>Remaining:</strong> re-measure on the real drone.</p>
+      <h2>Supporting study</h2>
+      <p class="small"><code>maze_solving</code> (offline, 2D): full-coverage room DFS reached every room in 40/40 seeds, mean 1.64× the offline-optimal path, worst 7.29×.
+        The grid-frontier variant has a documented bug (can skip a room silently). <span class="tag">IN DEVELOPMENT</span>, not used in flight code.</p>
+      <div class="box small"><strong>Status:</strong> exploration and navigation <span class="tag">SIM-TESTED</span>. Exploration time and coverage on the competition-size maze are <strong>not yet reported as statistics</strong>.</div>
+    </div>
+  </div>
+  <aside class="notes">This is the clearest "we learned something" slide: the Review 1 choice of explore_lite was replaced by something
+    matched to the mission's objective, which is finding survivors, not just mapping.</aside>
+  <div class="footer"><span>AeroXMD · N2621827 · NIDAR AirMouse · Progress Review 2</span><span class="pg"></span></div>
+</section>
+
+<!-- ======================================================================= 11 -->
+<section class="slide" data-title="Survivor detection and localisation">
+  <p class="kicker">10 · Survivor detection and localisation</p>
+  <h1>From pixels to a grid box: detect, range, place, merge, label</h1>
+  <table class="small">
+    <tr><th>Step</th><th>Implementation</th><th>Key parameters</th></tr>
+    <tr><td>1 Detect</td><td>Ultralytics YOLO, person class. General model <code>yolo11s.onnx</code>; for 3D dummies that sit or lie, <code>survivor_pose.pt</code> (box + one <em>torso</em> keypoint) trained on the simulation dummies</td><td>conf 0.25 @ 480 px (general); 0.45 @ 640 px, no enhancement (pose model)</td></tr>
+    <tr><td>2 Filter + track</td><td>Box plausibility (area, aspect), nested-box merge, IoU tracker with occlusion memory</td><td>confirmed after 3 hits in 5 frames; memory 8 frames</td></tr>
+    <tr><td>3 Range</td><td>Median depth of the box centre (or at the torso point), carried from colour to depth intrinsics; depth frame matched by timestamp</td><td>sync ≤ 0.1 s; range ≤ 5 m; +0.1 m skin-to-body</td></tr>
+    <tr><td>4 Place</td><td>Back-project, transform by the camera pose at capture time (TF): p<sub>map</sub> = R·[d, −(u−c<sub>x</sub>)d/f<sub>x</sub>, −(v−c<sub>y</sub>)d/f<sub>y</sub>]<sup>T</sup> + t</td><td>pose looked up at image stamp</td></tr>
+    <tr><td>5 Merge</td><td>Sightings within 0.9 m form one survivor; torso fixes outweigh limb fixes; tracks that drift together are fused</td><td>confirm after 4 sightings; at most 6</td></tr>
+    <tr><td>6 Label + publish</td><td>Grid box in the entry frame, e.g. "B3"; JSON <code>/survivors</code> + RViz markers, streamed in flight</td><td>grid pitch is a parameter (1 m or 2 m in sim)</td></tr>
+  </table>
+  <div class="cols small">
+    <div>
+      <h3>Challenge: survivors lying down</h3>
+      <p>General YOLO models rarely recognise prone people. We trained a pose model whose single keypoint is the torso, which also gives a better range point than the box centre.
+        <strong>Risk:</strong> it was trained on the same simulated dummies it is tested on, so simulation results overstate real performance.</p>
+      <h3>Challenge: enhancement false positives</h3>
+      <p>With the pose model, enhanced bare walls looked like people, so enhancement is off for that model.</p>
+    </div>
+    <div>
+      <h3>Review 1 vs. now</h3>
+      <ul>
+        <li>"Detection-to-grid transform TBD": <strong>closed</strong> with RGB-D depth + TF. <span class="tag">SIM-TESTED</span></li>
+        <li>"Merge repeat sightings, max 6": <strong>implemented</strong>, unit-tested.</li>
+        <li>"Tag only when the uncertainty fits one cell": <strong>not implemented as proposed</strong>. The current rule is a sighting count. An explicit uncertainty-vs-cell check is still to do.</li>
+        <li>Recall, false positives, correct-cell rate: <strong>not yet measured</strong>.</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Be upfront about the cell-confidence rule: we proposed it, we have not built it; the confirmation count is a simpler stand-in.</aside>
+  <div class="footer"><span>AeroXMD · N2621827 · NIDAR AirMouse · Progress Review 2</span><span class="pg"></span></div>
+</section>
+
+<!-- ======================================================================= 12 -->
+<section class="slide" data-title="Mission management and GCS">
+  <p class="kicker">11 · Mission management and ground station</p>
+  <h1>Mission state machine and ground station: the Review 1 mock-up, now running</h1>
+  <div class="cols">
+    <div>
+      <h2>State machine (<code>mission_manager</code>, 10 Hz)</h2>
+<pre>
+WAITING ──(PX4 telemetry, pose, map, Nav2 ready,
+           preflight checks pass)──► READY
+READY ──START──► ARMING ──(offboard + armed)──► TAKEOFF (1.2 m)
+TAKEOFF ──► EXPLORE ──(nothing left to see)──► RETURN
+RETURN ──(within 0.35 m of entry)──► LAND ──(disarmed)──► DONE
+any flying state ──failsafe / RECALL / ABORT──► RETURN or LAND
+CUT MOTORS (two clicks within 3 s) ──► disarm ──► DONE
+</pre>
+      <p class="small">Return trigger is "search complete" or a failsafe, never "found six", as argued in Review 1.</p>
+      <p class="small"><strong>Finding:</strong> PX4's default Hold mode needs GPS, so preflight checks failed without it. The manager selects Offboard (motors still disarmed) before arming.</p>
+    </div>
+    <div>
+      <h2>Brief S5 display checklist</h2>
+      <table class="small">
+        <tr><th>Required on GCS</th><th>Implementation (RViz)</th><th>Status</th></tr>
+        <tr><td>Live mission status, progress</td><td>Status headline; health panel with flight time, coverage %, survivors</td><td><span class="tag">SIM-TESTED</span></td></tr>
+        <tr><td>Live camera feed</td><td>Annotated detector image</td><td><span class="tag">SIM-TESTED</span></td></tr>
+        <tr><td>2D map, updated in flight</td><td><code>/map</code> + scan + planned path</td><td><span class="tag">SIM-TESTED</span></td></tr>
+        <tr><td>Corridors / rooms identified</td><td>Not implemented</td><td><span class="tag">PROPOSED</span></td></tr>
+        <tr><td>Survivor grid boxes</td><td>Markers labelled "#n B3"; arena grid overlay</td><td><span class="tag">SIM-TESTED</span></td></tr>
+        <tr><td>Drone position</td><td>Odometry, TF, flown trail</td><td><span class="tag">SIM-TESTED</span></td></tr>
+        <tr><td>START / ABORT only</td><td>START, RECALL, ABORT, CUT MOTORS buttons</td><td><span class="tag">SIM-TESTED</span></td></tr>
+      </table>
+      <ul class="small">
+        <li>Health panel: per-sensor and per-node checks (LiDAR, odometry, cameras, detector, PX4, battery, CPU), plots, event log; greys out when the drone goes silent. It informs only; it does not block START.</li>
+        <li><strong>Open:</strong> radio link hardware; behaviour of DDS over the real link; RViz's "2D Goal Pose" tool must be removed or locked (using it would count as intervention).</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Review 1 slide 7 was a mock-up with "xx" values. Show the video segment of the RViz GCS here.</aside>
+  <div class="footer"><span>AeroXMD · N2621827 · NIDAR AirMouse · Progress Review 2</span><span class="pg"></span></div>
+</section>
+
+<!-- ======================================================================= 13 -->
+<section class="slide" data-title="Safety and failsafes">
+  <p class="kicker">12 · Safety and failsafes</p>
+  <h1>Failsafes: thresholds chosen and implemented; only tested in simulation and unit tests</h1>
+  <div class="cols">
+    <div>
+      <table>
+        <tr><th>Condition</th><th>Threshold</th><th>Action</th></tr>
+        <tr><td>Position estimate lost</td><td>no pose for 1 s</td><td>Land</td></tr>
+        <tr><td>Altitude limit</td><td>&gt; 2.2 m above take-off</td><td>Land</td></tr>
+        <tr><td>Geofence breach</td><td>&gt; 1 m outside arena box</td><td>Land</td></tr>
+        <tr><td>Low battery</td><td>&lt; 30 % / &lt; 15 %</td><td>Return / Land</td></tr>
+        <tr><td>Flight time</td><td>25 min / 29 min</td><td>Return / Land</td></tr>
+        <tr><td>GCS link loss</td><td>no heartbeat for 10 s (after first contact)</td><td>Return</td></tr>
+        <tr><td>Operator RECALL / ABORT</td><td>button</td><td>Return / land in place</td></tr>
+        <tr><td>Emergency stop</td><td>two clicks within 3 s</td><td>Disarm in flight (motors off)</td></tr>
+        <tr><td>Companion computer silent</td><td>no setpoints for 1 s (PX4)</td><td>PX4 lands</td></tr>
+        <tr><td>PX4 leaves Offboard</td><td>e.g. safety pilot takes over</td><td>Manager stops navigating and enters LAND</td></tr>
+      </table>
+      <p class="small">Priority order in <code>failsafe.decide()</code>: landing conditions before return conditions, so a return is never attempted when flying home is itself unsafe.</p>
+    </div>
+    <div>
+      <h2>What changed since Review 1</h2>
+      <ul class="small">
+        <li>Thresholds that were "TBD" are now concrete parameters (<code>failsafe.*</code>), tunable without code changes.</li>
+        <li>Layered: mission-level rules on the companion computer, plus PX4-native fallbacks (<code>COM_OBL_RC_ACT=4</code>, <code>COM_LOW_BAT_ACT=2</code>) that do not depend on it.</li>
+        <li>Abort vs. E-stop kept distinct as proposed; E-stop needs a confirm click.</li>
+      </ul>
+      <h2>Limitations</h2>
+      <ul class="small">
+        <li>Battery thresholds are percentages, not derived from a measured endurance curve.</li>
+        <li>Link-loss policy is tied to the RViz heartbeat; real-radio behaviour is untested.</li>
+        <li>Review 1 required the abort path to be independent of the companion computer. Today ABORT and CUT MOTORS go <em>through</em> it. An independent path (e.g. RC kill switch or a PX4-level command from the GCS) is <strong>still to do</strong>.</li>
+        <li>No failsafe has been triggered on hardware. <span class="tag">VALIDATED</span>: none.</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Point out the honest gap: independent abort path. It is in the roadmap as a priority.</aside>
+  <div class="footer"><span>AeroXMD · N2621827 · NIDAR AirMouse · Progress Review 2</span><span class="pg"></span></div>
+</section>
+
+<!-- ======================================================================= 14 -->
+<section class="slide" data-title="Integration and testing">
+  <p class="kicker">13 · Integration and testing</p>
+  <h1>Integration and testing: the simulation rung of our test ladder is complete</h1>
+  <div class="cols">
+    <div>
+      <h2>Review 1 test ladder: where we are</h2>
+      <table class="small">
+        <tr><th>Rung</th><th>Status</th></tr>
+        <tr><td>1 Simulation: Gazebo SITL, SLAM, exploration</td><td><strong>Reached</strong>: full mission in SITL</td></tr>
+        <tr><td>2 Bench: LiDAR, odometry, link, failsafe triggers</td><td>Not evidenced in repo <span class="tag confirm">CONFIRM</span></td></tr>
+        <tr><td>3 Tethered / single-room flight</td><td>Not started</td></tr>
+        <tr><td>4 Partial arena to Brief dimensions</td><td>Not started</td></tr>
+        <tr><td>5 Full 15 × 15 m mock arena, timed repeats</td><td>Not started</td></tr>
+        <tr><td>6 Dress rehearsal (5-min setup, 1 operator)</td><td>Not started</td></tr>
+      </table>
+      <h2>Simulation environment</h2>
+      <table class="small">
+        <tr><th></th><th>easy</th><th>medium</th><th>hard (competition)</th></tr>
+        <tr><td>Arena</td><td>10 × 8 m</td><td>14 × 14 m</td><td>15 × 15 m</td></tr>
+        <tr><td>Corridors</td><td>2 m</td><td>2 m</td><td>1 m, nine 2 × 2 m rooms</td></tr>
+        <tr><td>Survivors</td><td>4 photo cut-outs</td><td>6 3D (sit / lie)</td><td>6 3D (sit / lie)</td></tr>
+        <tr><td>Sensor noise</td><td>off</td><td>on</td><td>on</td></tr>
+        <tr><td>Drone</td><td>X500</td><td>X500</td><td>compact</td></tr>
+      </table>
+      <p class="small">Seeded generator; each factor can be changed alone. Also house and garage "destruction scenario" worlds.</p>
+    </div>
+    <div>
+      <h2>Evidence available</h2>
+      <ul class="small">
+        <li><strong>Full-mission simulation recording</strong> (team-provided; configuration and outcome to be stated, see notes):<a href="https://youtu.be/QCpkPOnU6uw">youtu.be/QCpkPOnU6uw</a></li>
+        <li><strong>29 functional unit tests</strong> in 8 files, plus lint tests. <em>Pass status was not re-run for this deck.</em></li>
+        <li>Measured in simulation: 0.6 s / 0.4 m control lag (before the fix); 6° map bend (before the fix).</li>
+      </ul>
+      <h2>Review 1 metrics: still to be measured</h2>
+      <table class="small">
+        <tr><th>Metric</th><th>Status</th></tr>
+        <tr><td>Mapping accuracy vs. ground truth</td><td>Not measured</td></tr>
+        <tr><td>Correct-grid-cell rate</td><td>Not measured (generator logs the true survivor positions, so it can be)</td></tr>
+        <tr><td>Detection recall / false positives</td><td>Not measured</td></tr>
+        <tr><td>Completion time, coverage vs. time</td><td>Not reported over repeated runs</td></tr>
+        <tr><td>Contacts, minimum clearance</td><td>Not measured</td></tr>
+        <tr><td>Manual interventions per run</td><td>0 by design (START only) in SITL</td></tr>
+        <tr><td>Compute load, link latency</td><td>Not measured</td></tr>
+      </table>
+      <div class="box small"><strong>Next step:</strong> batch-run seeds × difficulty headless and report distributions, not a single best run.</div>
+    </div>
+  </div>
+  <aside class="notes">Play the video here (or link). Then be explicit: one recorded run is a demonstration, not a statistic.</aside>
+  <div class="footer"><span>AeroXMD · N2621827 · NIDAR AirMouse · Progress Review 2</span><span class="pg"></span></div>
+</section>
+
+<!-- ======================================================================= 15 -->
+<section class="slide" data-title="Challenges and solutions">
+  <p class="kicker">14 · Challenges and solutions</p>
+  <h1>Engineering problems we hit, and what we did about them</h1>
+  <table class="small">
+    <tr><th>Problem</th><th>Root cause</th><th>Solution</th><th>Result</th><th>Remaining limitation</th></tr>
+    <tr><td>PX4's Gazebo plugin would not run on our simulator</td><td>It needs Gazebo Harmonic+; our toolchain is ROS 2 Humble + Ignition Fortress</td><td><code>px4_ignition_bridge</code>: PX4's MAVLink HIL port ↔ Ignition Transport</td><td>Unmodified PX4 flies in Fortress; PX4 time = sim time</td><td>Sim-only tool</td></tr>
+    <tr><td>Exploration ended before all rooms were seen</td><td>LiDAR frontiers close before the camera has looked</td><td>Camera-coverage explorer (6-frame "seen" rule)</td><td>Unit test: every room covered</td><td>No coverage-vs-time statistics yet</td></tr>
+    <tr><td>Map bent ~6° in 1 m corridors</td><td>SLAM matching on top of LiDAR odometry; repeating geometry</td><td>SLAM draws only; loop-closure search capped at 1 m</td><td>Bend avoided in sim (team notes)</td><td>Real-LiDAR behaviour unknown</td></tr>
+    <tr><td>Drone trailed commands by 0.6 s (0.4 m)</td><td>Velocity-only setpoints</td><td>Acceleration feed-forward, limited and smoothed</td><td>Lag largely removed in sim</td><td>Re-measure on hardware</td></tr>
+    <tr><td>Car-like controller stalled at wall ends</td><td>Differential motion model in 1 m corridors</td><td>MPPI with omnidirectional model</td><td>No stop-and-reverse at wall ends (sim)</td><td>Tuning is sim-specific</td></tr>
+    <tr><td>Goals the controller refused to reach</td><td>Planner clearance &lt; controller collision margin</td><td>Rule: clearance &gt; <code>collision_margin_distance</code></td><td>Consistent goals</td><td>—</td></tr>
+    <tr><td>X500 too wide for 1 m corridors</td><td>~0.75 m tip-to-tip, before guards</td><td>Compact 0.41 m ducted design for hard maze</td><td>Default drone for the hard maze in sim</td><td>Not built; F450 vs compact open</td></tr>
+    <tr><td>Prone survivors missed</td><td>General models trained on upright people</td><td>Custom torso-keypoint pose model</td><td>Detects sim dummies</td><td>Trained on test dummies; real people untested</td></tr>
+    <tr><td>Could not arm without GPS</td><td>PX4 checks the selected mode; Hold needs GPS</td><td>Select Offboard before arming; GPS-denied param set</td><td>Arms indoors in sim</td><td>Verify on Pixhawk</td></tr>
+    <tr><td>Bad pose could keep the drone flying</td><td>Silent odometry failure</td><td>Publish nothing on bad match; reset counter on jumps; 1 s pose failsafe</td><td>Lands on loss in sim</td><td>Recovery (re-localise) not implemented</td></tr>
+  </table>
+  <aside class="notes">Each row follows Problem → Root cause → Solution → Result → Limitation. All results are simulation results.</aside>
+  <div class="footer"><span>AeroXMD · N2621827 · NIDAR AirMouse · Progress Review 2</span><span class="pg"></span></div>
+</section>
+
+<!-- ======================================================================= 16 -->
+<section class="slide" data-title="Current system status">
+  <p class="kicker">15 · Current status</p>
+  <h1>Current system status: software integrated in simulation, hardware is the bottleneck</h1>
+  <table class="small">
+    <tr><th>Subsystem</th><th>Review 1</th><th>Now</th><th>Main gap</th></tr>
+    <tr><td>Airframe and propulsion</td><td>PROPOSED (F450)</td><td><span class="tag">IN DEVELOPMENT</span> bench assembly; compact design in sim</td><td>Guards, mass, footprint, airframe decision</td></tr>
+    <tr><td>Flight controller (PX4) config</td><td>REPO reference</td><td><span class="tag">SIM-TESTED</span> GPS-denied params</td><td>Apply and verify on Pixhawk</td></tr>
+    <tr><td>Companion computer</td><td>TBD</td><td><span class="tag">PROPOSED</span></td><td>Select; measure compute load</td></tr>
+    <tr><td>LiDAR odometry + EKF2 fusion</td><td>TBD</td><td><span class="tag">SIM-TESTED</span></td><td>Real LiDAR, drift measurement</td></tr>
+    <tr><td>Height estimation</td><td>TBD</td><td><span class="tag">SIM-TESTED</span> (range finder)</td><td>Select sensor</td></tr>
+    <tr><td>SLAM / 2D map</td><td>PROPOSED</td><td><span class="tag">SIM-TESTED</span></td><td>Accuracy metric</td></tr>
+    <tr><td>Exploration</td><td>PROPOSED (explore_lite)</td><td><span class="tag">SIM-TESTED</span> (own planner)</td><td>Time / coverage statistics</td></tr>
+    <tr><td>Navigation + PX4 interface</td><td>TBD</td><td><span class="tag">SIM-TESTED</span></td><td>Hardware tuning</td></tr>
+    <tr><td>Survivor detection</td><td>TBD</td><td><span class="tag">SIM-TESTED</span></td><td>Real-people dataset, metrics</td></tr>
+    <tr><td>Survivor localisation + grid tag</td><td>TBD</td><td><span class="tag">SIM-TESTED</span></td><td>Cell-confidence rule; organisers' grid pitch</td></tr>
+    <tr><td>Mission manager + failsafes</td><td>PROPOSED</td><td><span class="tag">SIM-TESTED</span></td><td>Independent abort path; hardware triggers</td></tr>
+    <tr><td>GCS</td><td>Mock-up</td><td><span class="tag">SIM-TESTED</span> (RViz)</td><td>Room labels; lock goal tool</td></tr>
+    <tr><td>Local communication link</td><td>TBD</td><td><span class="tag">PROPOSED</span></td><td>Select and range-test</td></tr>
+    <tr><td>Stereo / visual odometry</td><td>Not proposed (README reference only)</td><td><span class="tag">PROPOSED</span> (hook)</td><td>Only if LiDAR odometry fails</td></tr>
+  </table>
+  <p class="small"><strong>Critical dependency chain:</strong> airframe decision → sensor and companion mounting → bench test of the LiDAR → EKF2 loop → first tethered flight. Every flight-validation milestone waits on it.</p>
+  <aside class="notes">Full per-component detail is in ppt2_progress_matrix.md.</aside>
+  <div class="footer"><span>AeroXMD · N2621827 · NIDAR AirMouse · Progress Review 2</span><span class="pg"></span></div>
+</section>
+
+<!-- ======================================================================= 17 -->
+<section class="slide" data-title="Roadmap">
+  <p class="kicker">16 · Roadmap</p>
+  <h1>Roadmap to the next review: from simulation to flight</h1>
+  <div class="cols">
+    <div>
+      <h2>Review 1 milestones: progress</h2>
+      <table class="small">
+        <tr><th>Gate</th><th>Status</th></tr>
+        <tr><td>M0 Baseline (PX4 + ROS 2, SITL, teleop)</td><td>Done</td></tr>
+        <tr><td>M1 LiDAR on ROS 2</td><td>Sim done; hardware <span class="tag confirm">CONFIRM</span></td></tr>
+        <tr><td>M2 Odometry + TF</td><td>Sim done</td></tr>
+        <tr><td>M3 SLAM map</td><td>Sim done</td></tr>
+        <tr><td>M4 Frontiers / exploration</td><td>Sim done (own planner)</td></tr>
+        <tr><td>M5 PX4 interface</td><td>Sim done</td></tr>
+        <tr><td>M6 Detect + tag</td><td>Sim done</td></tr>
+        <tr><td>M7 GCS</td><td>Sim done</td></tr>
+        <tr><td>M8 Validate exploration, return, failsafes</td><td>Sim only; no metrics</td></tr>
+        <tr><td>M9 Integrated mission within constraints</td><td>Not started on hardware</td></tr>
+      </table>
+      <p class="small muted">Gates, not dates: add team dates once agreed.</p>
+    </div>
+    <div>
+      <h2>Next-phase gates</h2>
+      <ol class="small">
+        <li><strong>H1 Airframe freeze:</strong> guarded F450 vs. compact ducted; measured footprint ≤ 0.61 m; mass budget.</li>
+        <li><strong>H2 Sensor bench:</strong> real LiDAR → <code>lidar_odometry</code> → EKF2 on the bench; range finder; RGB-D camera intrinsics and TFs.</li>
+        <li><strong>H3 Companion computer:</strong> full stack running onboard; CPU/GPU load and detector frame rate measured.</li>
+        <li><strong>H4 Safety first:</strong> independent abort / kill path; trigger every failsafe on the bench.</li>
+        <li><strong>H5 Tethered, then single-room flight</strong> with external-vision fusion; re-measure control lag.</li>
+        <li><strong>H6 Local link:</strong> select radio; measure latency and range through panels; link-loss test.</li>
+        <li><strong>H7 Partial arena</strong> to Brief dimensions; map accuracy and correct-cell rate.</li>
+      </ol>
+      <h2>In parallel (software, simulation)</h2>
+      <ul class="small">
+        <li>Batch SITL runs: completion time, coverage, correct-cell rate over seeds.</li>
+        <li>Detector on real people and dummies (dataset, recall, false positives).</li>
+        <li>Cell-confidence tagging rule; room / corridor labelling on the map.</li>
+        <li>Lock RViz goal tools; commit and review pending changes.</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Priority is H1 → H2 → H4 → H5. Software work continues in parallel but does not block hardware.</aside>
+  <div class="footer"><span>AeroXMD · N2621827 · NIDAR AirMouse · Progress Review 2</span><span class="pg"></span></div>
+</section>
+
+<!-- ======================================================================= 18 -->
+<section class="slide" data-title="Conclusion">
+  <p class="kicker">17 · Conclusion</p>
+  <h1>Where AeroXMD stands</h1>
+  <div class="cols3">
+    <div class="box"><h2>Achieved</h2><p class="small">A complete GPS-free autonomy stack: LiDAR odometry fused in PX4, live SLAM map, camera-coverage search, Nav2 → PX4 control,
+      survivor detection with depth-based grid tagging, failsafes and an RViz GCS. It flies the whole mission in PX4 SITL (recorded run). A competition-size 15 × 15 m, 1 m-corridor test maze is available; repeated results on it are still to be reported.</p></div>
+    <div class="box"><h2>Not yet</h2><p class="small">No hardware flight. Airframe, guards, sensors, companion computer and radio link are not integrated. No quantitative performance metrics; detector untested on real people; no abort path independent of the companion computer.</p></div>
+    <div class="box"><h2>Next</h2><p class="small">Freeze the airframe, bench-test the real sensor → EKF2 loop, build the independent abort path, then tethered flight. In parallel, measure the simulation metrics across many runs.</p></div>
+  </div>
+  <h2>Support we still need from the organisers</h2>
+  <ul class="small">
+    <li>Eligibility of a team-assembled F450 frame kit (Brief S2).</li>
+    <li>Grid pitch and tolerance for a "correct grid box" (our code takes it as a parameter).</li>
+    <li>Scoring weights: time vs. mapping vs. localisation accuracy; permitted radio bands.</li>
+  </ul>
+  <p style="margin-top:1em"><strong>Questions?</strong></p>
+  <aside class="notes">Close on the same note as Review 1: we know what is done, what is simulated, and what is still owed.</aside>
+  <div class="footer"><span>AeroXMD · N2621827 · NIDAR AirMouse · Progress Review 2</span><span class="pg"></span></div>
+</section>
+
+<!-- ======================================================================= INTERNAL -->
+<section class="slide internal" data-title="INTERNAL: confirm before presenting">
+  <p class="kicker">INTERNAL · not for presentation · remove before submission</p>
+  <h1>Claims and details the team must confirm</h1>
+  <div class="cols small">
+    <div>
+      <ol>
+        <li><strong>Review 1 date</strong> and whether the August modules (survivor detection, floorplan generator, destruction worlds, maze solving, CV detector) were built before or after it. The deck treats them as "not presented in Review 1".</li>
+        <li><strong>F450 status:</strong> has it flown (manual or otherwise)? Which flight controller is on it? Photos show assembly only.</li>
+        <li><strong>Hardware docs</strong> describe X500 V2 + Pixhawk 6C + Jetson Orin Nano + RealSense D435i. Is any of this owned and used for AirMouse?</li>
+        <li><strong>YDLIDAR bench runs:</strong> local ROS logs show <code>ydlidar_ros2_driver</code> runs on 23 Oct and 11 Nov 2026 (with QoS mismatches and intermittent "Failed to get scan"). Were these AirMouse G2 tests? Any recorded result?</li>
+        <li><strong>explore_lite trials:</strong> local logs show <code>explore</code> runs on 21 Nov 2026. Was this the AirMouse evaluation that led to the custom explorer?</li>
+      </ol>
+    </div>
+    <div>
+      <ol start="6">
+        <li><strong>Simulation video:</strong> which difficulty, seed and drone? How many survivors were tagged correctly, and the flight time?</li>
+        <li><strong>Unit tests:</strong> re-run and record pass / fail before quoting.</li>
+        <li><strong><code>survivor_pose.pt</code>:</strong> training data, number of images, who trained it, validation split.</li>
+        <li><strong>Uncommitted changes</strong> (25 files) are part of this deck's description; commit them before review.</li>
+        <li><strong>"PX4 leaves Offboard"</strong>: docs say "stop commanding", but the code enters LAND and sends a land command. Confirm the intended behaviour.</li>
+        <li>Team member names / roles for the title slide, if required.</li>
+      </ol>
+    </div>
+  </div>
+  <div class="footer"><span>INTERNAL</span><span class="pg"></span></div>
+</section>
+
+</main>
+
+<nav class="controls" aria-label="Slide navigation">
+  <button type="button" id="prev" aria-label="Previous slide">&#8592; Prev</button>
+  <span id="counter" aria-live="polite">1 / 1</span>
+  <button type="button" id="next" aria-label="Next slide">Next &#8594;</button>
+</nav>
+
+<script>
+(function () {
+  'use strict';
+  var all = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var counter = document.getElementById('counter');
+  var current = 0;
+
+  function visible() {
+    var showInternal = document.body.classList.contains('show-internal');
+    return all.filter(function (s) { return showInternal || !s.classList.contains('internal'); });
+  }
+
+  function render() {
+    var slides = visible();
+    if (current >= slides.length) current = slides.length - 1;
+    if (current < 0) current = 0;
+    all.forEach(function (s) { s.classList.remove('active'); });
+    slides[current].classList.add('active');
+    slides.forEach(function (s, i) {
+      var pg = s.querySelector('.pg');
+      if (pg) pg.textContent = (i + 1) + ' / ' + slides.length;
+    });
+    counter.textContent = (current + 1) + ' / ' + slides.length;
+    document.title = 'PR2 · ' + (current + 1) + ' · ' + (slides[current].dataset.title || '');
+    history.replaceState(null, '', '#' + (current + 1));
+  }
+
+  function go(delta) { current += delta; render(); }
+
+  document.getElementById('prev').addEventListener('click', function () { go(-1); });
+  document.getElementById('next').addEventListener('click', function () { go(1); });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    switch (e.key) {
+      case 'ArrowRight': case 'ArrowDown': case 'PageDown': case ' ': go(1); e.preventDefault(); break;
+      case 'ArrowLeft': case 'ArrowUp': case 'PageUp': go(-1); e.preventDefault(); break;
+      case 'Home': current = 0; render(); e.preventDefault(); break;
+      case 'End': current = visible().length - 1; render(); e.preventDefault(); break;
+      case 'n': case 'N': document.body.classList.toggle('show-notes'); break;
+      case 'i': case 'I': document.body.classList.toggle('show-internal'); render(); break;
+    }
+  });
+
+  var start = parseInt(location.hash.replace('#', ''), 10);
+  if (!isNaN(start)) current = start - 1;
+  render();
+})();
+</script>
+</body>
+</html>

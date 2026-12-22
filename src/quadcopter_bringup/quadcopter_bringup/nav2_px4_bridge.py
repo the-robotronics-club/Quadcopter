@@ -29,7 +29,12 @@ class Nav2Px4Bridge(Node):
     def __init__(self):
         super().__init__('nav2_px4_bridge')
         self.declare_parameter('max_horizontal_speed', 1.0)
-        self.declare_parameter('max_yaw_rate', 1.0)
+        self.declare_parameter('max_yaw_rate', 1.5)
+        # With only a speed to follow, PX4 trails it by half a second. Sending the
+        # acceleration too removes most of that; limited for jumps in the command.
+        self.declare_parameter('max_feedforward', 2.5)
+        self.last_velocity = (0.0, 0.0)
+        self.feedforward = (0.0, 0.0)
         self.declare_parameter('command_timeout', 0.5)
         self.declare_parameter('climb_rate', 0.5)
         qos = QoSProfile(
@@ -149,6 +154,17 @@ class Nav2Px4Bridge(Node):
         self.z_setpoint += max(-step, min(step, goal - self.z_setpoint))
         return self.z_setpoint
 
+    def acceleration(self, north, east):
+        """Return the smoothed rate of change of the velocity setpoint."""
+        limit = float(self.get_parameter('max_feedforward').value)
+        raw = [(new - old) / self.period
+               for new, old in zip((north, east), self.last_velocity)]
+        scale = min(1.0, limit / max(math.hypot(*raw), 1e-6))
+        self.last_velocity = (north, east)
+        self.feedforward = tuple(0.5 * old + 0.5 * scale * new
+                                 for old, new in zip(self.feedforward, raw))
+        return self.feedforward
+
     def publish_setpoint(self):
         """Stream the offboard heartbeat and setpoint at 20 Hz."""
         now = self.get_clock().now()
@@ -169,6 +185,7 @@ class Nav2Px4Bridge(Node):
         speed = math.hypot(north, east)
         if speed > limit:
             north, east = north * limit / speed, east * limit / speed
+        acceleration = self.acceleration(north, east)
         hold_altitude = self.target_altitude is not None
         mode = OffboardControlMode()
         mode.timestamp = now.nanoseconds // 1000
@@ -182,7 +199,7 @@ class Nav2Px4Bridge(Node):
         else:
             sp.position = [NAN] * 3
             sp.velocity = [north, east, 0.0]
-        sp.acceleration = [NAN] * 3
+        sp.acceleration = [*acceleration, NAN]
         sp.yaw = NAN
         max_yaw_rate = float(self.get_parameter('max_yaw_rate').value)
         sp.yawspeed = max(-max_yaw_rate, min(max_yaw_rate, -float(cmd.angular.z)))

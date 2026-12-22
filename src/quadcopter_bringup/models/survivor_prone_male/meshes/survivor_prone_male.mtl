@@ -1,0 +1,5 @@
+newmtl skin
+Ka 1 1 1
+Kd 1 1 1
+Ks 0.05 0.05 0.05
+map_Kd survivor_prone_male.jpg

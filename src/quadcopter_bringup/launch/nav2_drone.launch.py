@@ -7,13 +7,18 @@ from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node, SetParameter
 from launch_ros.substitutions import FindPackageShare
+from nav2_common.launch import RewrittenYaml
 
 
 def generate_launch_description():
     """Build the launch description."""
-    params = PathJoinSubstitution([
-        FindPackageShare('quadcopter_bringup'), 'config', 'nav2_params.yaml'
-    ])
+    params = RewrittenYaml(
+        source_file=PathJoinSubstitution([
+            FindPackageShare('quadcopter_bringup'), 'config', 'nav2_params.yaml']),
+        param_rewrites={'robot_radius': LaunchConfiguration('robot_radius'),
+                        'use_scan_matching': LaunchConfiguration('slam_corrections'),
+                        'do_loop_closing': LaunchConfiguration('slam_corrections')},
+        convert_types=True)
     nav2 = PathJoinSubstitution([
         FindPackageShare('nav2_bringup'), 'launch', 'navigation_launch.py'
     ])
@@ -26,6 +31,10 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('use_sim_time', default_value='false'),
         DeclareLaunchArgument('start_slam', default_value='true'),
+        DeclareLaunchArgument('slam_corrections', default_value='true',
+                              description='Let SLAM correct /odom; needed if it drifts'),
+        DeclareLaunchArgument('robot_radius', default_value='0.38',
+                              description='Centre to furthest propeller tip or guard (m)'),
         DeclareLaunchArgument('use_depth_scan', default_value='false'),
         DeclareLaunchArgument('depth_topic', default_value='/depth_camera'),
         DeclareLaunchArgument('camera_info_topic', default_value='/depth_camera/camera_info'),

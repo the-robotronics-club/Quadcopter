@@ -39,3 +39,23 @@ def test_repeated_sightings_are_one_survivor():
     found = survivors.confirmed()
     assert len(found) == 2
     assert abs(found[0]['x'] - 2.0) < 0.06
+
+
+def test_tracks_that_drift_together_become_one_survivor():
+    """Head and feet seen first must not stay two people."""
+    survivors = SurvivorList(merge_distance=0.9, confirm=2)
+    for x in (0.0, 0.0, 1.0, 1.0, 0.6, 0.6, 0.6):
+        survivors.add(x, 0.0)
+    (person,) = survivors.confirmed()
+    assert person['hits'] == 7
+    assert 0.0 < person['x'] < 1.0
+
+
+def test_torso_outweighs_a_visible_limb():
+    """A leg in view must not drag the tag away from the torso."""
+    survivors = SurvivorList(merge_distance=0.9, confirm=2)
+    for x, precise in ((0.6, False), (0.6, False), (0.0, True), (0.1, True), (0.7, False)):
+        survivors.add(x, 0.0, precise)
+    (person,) = survivors.confirmed()
+    assert person['hits'] == 5
+    assert abs(person['x'] - 0.05) < 1e-6

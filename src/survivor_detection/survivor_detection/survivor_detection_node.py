@@ -22,6 +22,13 @@ class SurvivorDetectionNode(Node):
         self.declare_parameter("camera_topic", "/cam")
         self.declare_parameter("show_debug_window", True)
         self.declare_parameter("model", pipeline.MODEL_NAME)
+        # survivor_pose.pt needs 0.45, 640 and no enhancement: enhanced bare
+        # walls look like people to it.
+        self.settings = {
+            name: self.declare_parameter(name, default).value
+            for name, default in (("confidence", pipeline.CONFIDENCE_THRESHOLD),
+                                  ("image_size", pipeline.INFERENCE_SIZE),
+                                  ("enhance", True))}
 
         camera_topic = self.get_parameter("camera_topic").get_parameter_value().string_value
         self.show_debug_window = self.get_parameter("show_debug_window").get_parameter_value().bool_value
@@ -48,12 +55,14 @@ class SurvivorDetectionNode(Node):
             self.get_logger().error(f"Failed to convert incoming image: {e}")
             return
 
-        tracks, _enhanced = pipeline.process_frame(self.model, frame, self.frame_count, self.tracker)
+        tracks, _enhanced = pipeline.process_frame(
+            self.model, frame, self.frame_count, self.tracker, **self.settings)
 
         detections_payload = [
             {
                 "box_xyxy": [float(v) for v in track["box"]],
                 "age_frames": self.frame_count - track["last_seen_frame"],
+                "torso_xy": track["torso"],
             }
             for track in tracks
         ]

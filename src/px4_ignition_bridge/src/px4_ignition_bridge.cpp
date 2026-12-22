@@ -40,7 +40,7 @@ class Bridge
 public:
   Bridge(const std::string & world, const std::string & model, int port,
     double min_speed, double max_speed, bool gps)
-  : model_(model), port_(port), min_speed_(min_speed), max_speed_(max_speed)
+  : model_(model), port_(port), min_speed_(min_speed), max_speed_(max_speed), gps_(gps)
   {
     const std::string base =
       "/world/" + world + "/model/" + model + "/link/base_link/sensor/";
@@ -184,7 +184,8 @@ private:
       sensor_.ygyro = -msg.angular_velocity().y();
       sensor_.zgyro = -msg.angular_velocity().z();
       sensor_.fields_updated = kImuFields | pending_;
-      if (++imu_count_ % 5 == 0) {      // 50 Hz
+      // Without GPS there is no compass either, so nothing can lean on it.
+      if (gps_ && ++imu_count_ % 5 == 0) {      // 50 Hz
         setMag(msg.orientation());
         sensor_.fields_updated |= kMagFields;
       }
@@ -244,6 +245,7 @@ private:
   int port_;
   double min_speed_;
   double max_speed_;
+  bool gps_;
   ignition::transport::Node::Publisher motor_pub_;
   std::mutex data_mutex_;
   std::mutex send_mutex_;
