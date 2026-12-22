@@ -30,6 +30,8 @@
 .st.val { background: var(--green-deep); border-color: var(--green-deep); color: #fff; }
 .st.sim { background: var(--tint); border-color: var(--lime-soft); color: var(--green-deep); }
 .st.sim::before { background: var(--lime); opacity: 1; }
+.st.hwt { background: var(--green); border-color: var(--green); color: #fff; }
+.st.hwt::before { background: #fff; opacity: 1; }
 .st.impl { border-color: var(--green); color: var(--green-deep); }
 .st.dev { border-style: dashed; border-color: var(--green); color: var(--green-ink); }
 .st.des { border-color: var(--line-2); color: var(--ink-2); }

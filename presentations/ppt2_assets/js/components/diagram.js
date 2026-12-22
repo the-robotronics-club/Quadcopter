@@ -34,7 +34,7 @@
       <g class="rv ${o.rv || "scale"}"${sty(o)}>
       <rect x="${o.x}" y="${o.y}" width="${o.w}" height="${h}" rx="${o.rx || 12}"/>
       <text class="nt" x="${tx}" y="${o.y + ty}" text-anchor="${anchor}">${o.raw ? o.t : esc(o.t)}</text>
-      ${subs.map((s, j) => `<text class="ns" x="${tx}" y="${o.y + ty + 21 + j * 18}" text-anchor="${anchor}">${o.raw ? s : esc(s)}</text>`).join("")}
+      ${subs.map((s, j) => `<text class="ns" x="${tx}" y="${o.y + ty + (o.sg || 21) + j * (o.sl || 18)}" text-anchor="${anchor}">${o.raw ? s : esc(s)}</text>`).join("")}
       ${o.extra || ""}</g></g>`;
   }
 

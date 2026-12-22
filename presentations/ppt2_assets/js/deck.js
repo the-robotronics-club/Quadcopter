@@ -74,7 +74,7 @@
   buildBackdrop();
 
   /* === STEP BOOKKEEPING === */
-  const ITEMS = ".rv, .draw, .bar-fill, .count, .pk, .hl, [data-step], [data-only], .takeaway > p";
+  const ITEMS = ".rv, .draw, .bar-fill, .count, .pk, .hl, [data-step], [data-only], [data-until], .takeaway > p";
   slides.forEach((s) => {
     // builds come from data-step; captions count too, except on data-cap-exact
     // slides, where captions past the last build belong to zoom stops
@@ -95,7 +95,8 @@
     s._max = zoomOn ? s._camMax : s._origMax;
     s._items = Array.from(s.querySelectorAll(ITEMS)).map((el) => {
       const host = el.closest("[data-step]");
-      return { el, k: host ? +host.dataset.step : 0, only: el.dataset.only != null ? +el.dataset.only : null };
+      return { el, k: host ? +host.dataset.step : 0, only: el.dataset.only != null ? +el.dataset.only : null,
+        until: el.dataset.until != null ? +el.dataset.until : null };
     });
   });
 
@@ -112,8 +113,9 @@
   function apply(s, k, instant) {
     s.dataset.build = k;
     const capK = s.hasAttribute("data-cap-exact") ? k : Math.min(k, s._origMax);
-    s._items.forEach(({ el, k: need, only }) => {
-      const on = only != null ? only === capK : need <= k;
+    s._items.forEach(({ el, k: need, only, until }) => {
+      // data-step = from click k on; data-only = at click k only; data-until = hidden from click k on
+      const on = only != null ? only === capK : need <= k && (until == null || k < until);
       if (instant) el.style.transitionDelay = "0s";
       if (on && !el.classList.contains("in")) {
         el.classList.add("in");
@@ -209,16 +211,16 @@
     const s = slides[cur];
     chrome.querySelector(".count").innerHTML = cur < MAIN
       ? `<b>${lab(cur)}</b> <span>/</span> ${String(MAIN).padStart(2, "0")}`
-      : `<span class="int">INTERNAL</span>`;
+      : `<span class="int">${s.classList.contains("backup") ? "BACKUP" : "INTERNAL"}</span>`;
     chrome.querySelector(".sect").textContent = s.dataset.section || "";
     const frac = Math.min(1, (cur + (s._max ? (step + 1) / (s._max + 1) : 1)) / MAIN);
     chrome.querySelector(".bar i").style.transform = `scaleX(${frac})`;
     chrome.querySelector(".steps").innerHTML = s._max
       ? Array.from({ length: s._max + 1 }, (_, i) => `<i class="${i <= step ? "on" : ""}${i > s._origMax ? " cam" : ""}"></i>`).join("") : "";
     const pos = document.querySelector(".ui .pos");
-    if (pos) pos.textContent = cur < MAIN ? `${cur + 1} / ${MAIN}` : "internal";
+    if (pos) pos.textContent = cur < MAIN ? `${cur + 1} / ${MAIN}` : slides[cur].classList.contains("backup") ? "backup" : "internal";
     if (!STATIC) history.replaceState(null, "", `#${cur + 1}${step ? "." + step : ""}`);
-    document.title = `${cur < MAIN ? `${cur + 1}/${MAIN}` : "INTERNAL"} · ${s.dataset.title || ""} · AirMouse PR2 · AeroXMD`;
+    document.title = `${cur < MAIN ? `${cur + 1}/${MAIN}` : s.classList.contains("backup") ? "BACKUP" : "INTERNAL"} · ${s.dataset.title || ""} · AirMouse PR2 · AeroXMD`;
     AX.panels.updateNotes(cur, step);
   }
 
@@ -251,7 +253,7 @@
   }
   function setInternal(on) {
     showInternal = on;
-    AX.panels.toast(on ? "Internal slide shown (team only)" : "Internal slide hidden");
+    AX.panels.toast(on ? "Hidden slides shown (press I to hide)" : "Hidden slides hidden");
     if (!on && cur >= MAIN) go(MAIN - 1, slides[MAIN - 1]._max, { instant: true });
     else ui();
   }

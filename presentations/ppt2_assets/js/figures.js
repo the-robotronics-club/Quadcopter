@@ -141,11 +141,11 @@
   function baseline() {
     const svg = $("#bl-arrows");
     if (!svg) return;
-    const xs = [120, 464, 808, 1152, 1496], W = 300, y = 380;
+    const xs = [120, 464, 808, 1152, 1496], W = 300, top = 248, h = 280, y = top + h / 2, bot = top + h;
     let out = "";
     for (let i = 0; i < 4; i++) out += AX.dg.edge({ pts: [[xs[i] + W + 6, y], [xs[i + 1] - 4, y]], cls: "k", step: 0, d: 500 + i * 120, r: 0 });
-    out += AX.dg.edge({ pts: [[xs[4] + W / 2, 502], [xs[4] + W / 2, 540], [xs[0] + W / 2, 540], [xs[0] + W / 2, 506]], cls: "k", step: 0, d: 1000,
-      label: "one onboard loop · nothing integrated or flown", lx: 958, ly: 568 });
+    out += AX.dg.edge({ pts: [[xs[4] + W / 2, bot], [xs[4] + W / 2, bot + 30], [xs[0] + W / 2, bot + 30], [xs[0] + W / 2, bot + 4]], cls: "k", step: 0, d: 1000,
+      label: "one onboard loop · nothing integrated or flown", lx: 958, ly: bot + 64 });
     svg.innerHTML = `<g class="dg">${out}</g>`;
   }
 
@@ -229,10 +229,102 @@
       <text class="sl o" x="245" y="596" text-anchor="middle">On hardware</text>
       <text class="ss" x="245" y="622" text-anchor="middle">needs /scan, /camera/image_raw,</text>
       <text class="ss" x="245" y="642" text-anchor="middle">/depth_camera + static TFs</text>
-      <text class="ss o" x="245" y="676" text-anchor="middle">DESIGNED · not yet run indoors</text>
+      <text class="ss o" x="245" y="676" text-anchor="middle">LiDAR tested on hardware</text>
     </g></g>`);
     parts.push(D.tagbox({ x: 1665, y: 716, text: "PX4 SITL · unmodified", step: 6, cls: "g", d: 200 }));
     svg.innerHTML = `<g class="dg">${parts.join("")}</g>`;
+  }
+
+  /* === 07 · ARCHITECTURE, part A: slide 3's loop arrows, under the flipping cards === */
+  function archLoop() {
+    const svg = $("#a2-loop");
+    if (!svg) return;
+    const xs = [120, 464, 808, 1152, 1496], W = 300, top = 248, h = 280, y = top + h / 2, bot = top + h;
+    let out = "";
+    for (let i = 0; i < 4; i++) out += AX.dg.edge({ pts: [[xs[i] + W + 6, y], [xs[i + 1] - 4, y]], cls: "k", step: 0, d: 500 + i * 120, r: 0 });
+    out += AX.dg.edge({ pts: [[xs[4] + W / 2, bot], [xs[4] + W / 2, bot + 30], [xs[0] + W / 2, bot + 30], [xs[0] + W / 2, bot + 4]], cls: "k", step: 0, d: 1000 });
+    out += `<text class="lp rv fade" data-until="2" x="958" y="${bot + 64}" text-anchor="middle">one onboard loop · nothing integrated or flown</text>`;
+    out += `<g data-step="2"><text class="lp g rv fade" style="--d:600ms" x="958" y="${bot + 64}" text-anchor="middle">one onboard loop · runs end to end in simulation</text></g>`;
+    svg.innerHTML = `<g class="dg">${out}</g>`;
+  }
+
+  /* === 07 · ARCHITECTURE, part B: three flows (position, commands, survivors), three rules === */
+  function architecture2() {
+    const svg = $("#arch2");
+    if (!svg) return;
+    const D = AX.dg, S = 4;
+    const R1 = 290, R2 = 430, R3 = 570, H = 88, m = H / 2;   // row tops, node height, mid-line
+    const c1 = 450, c2 = 790, c3 = 1140, px = 1505;          // column lefts
+    const w1 = 280, w2 = 290, w3 = 300, wp = 290;
+    const N = (o) => D.node(Object.assign({ h: H, ty: 37, sg: 25, sl: 21, step: S }, o));
+    const E = (o) => D.edge(Object.assign({ step: S }, o));
+    const T = (o) => D.tagbox(Object.assign({ w: o.text.length * 10.4 + 34, step: S }, o));
+    const p = [];
+    // legend
+    const lg = [["g", "position + map"], ["cmd", "flight commands"], ["sv", "survivors"]];
+    p.push(`<g class="legend2" data-step="${S}"><g class="rv fade" style="--d:200ms">${lg.map(([c, t], i) => {
+      const x = 1196 + i * 212;
+      return `<g class="edge ${c}"><path class="ln" d="M${x} 212 H${x + 34}"/></g><text x="${x + 44}" y="219">${t}</text>`;
+    }).join("")}</g></g>`);
+    // zones
+    p.push(D.zone({ x: 100, y: 244, w: 290, h: 466, label: "Sensors", step: S }));
+    p.push(D.zone({ x: 420, y: 244, w: 1042, h: 466, label: "Onboard computer · ROS 2", step: S, d: 60 }));
+    p.push(D.zone({ x: 1484, y: 244, w: 336, h: 466, label: "PX4 flight controller", step: S, d: 120 }));
+    // sensors
+    const ly = (R1 + R2) / 2 + m;                             // LiDAR mid-line, between rows 1 and 2
+    p.push(N({ x: 120, y: ly - m, w: 250, t: "2D LiDAR", s: "360° scans, 10 Hz", cls: "hw", d: 150 }));
+    p.push(N({ x: 120, y: R3, w: 250, t: "RGB-D camera", s: "colour + depth", cls: "hw", d: 200 }));
+    p.push(T({ x: 245, y: 686, text: "simulated in Gazebo", cls: "g", d: 900 }));
+    // row 1 · position
+    p.push(N({ x: c1, y: R1, w: w1, t: "Where am I?", s: "lidar_odometry", cls: "pose", d: 300 }));
+    p.push(N({ x: px, y: R1, w: wp, h: 108, t: "EKF2 estimator", s: ["our position + IMU", "+ range-finder height"], cls: "px4 r1k", d: 450 }));
+    p.push(E({ pts: [[370, ly], [405, ly], [405, R1 + m], [c1, R1 + m]], cls: "g", d: 250 }));
+    p.push(E({ pts: [[c1 + w1, R1 + m], [px, R1 + m]], cls: "g", d: 450, label: "position (external vision)", lx: 1118, ly: R1 + m - 11 }));
+    // row 2 · map, plan, fly
+    p.push(N({ x: c1, y: R2, w: w1, t: "Live map", s: "slam_toolbox", d: 400 }));
+    p.push(N({ x: c2, y: R2, w: w2, t: "Path to the goal", s: "Nav2 · A* + MPPI", d: 550 }));
+    p.push(N({ x: c3, y: R2, w: w3, t: "Setpoints, 20 Hz", s: "nav2_px4_bridge", cls: "r2k", d: 700 }));
+    p.push(N({ x: px, y: R2, w: wp, t: "Flight control", s: "PX4 offboard mode", cls: "px4", d: 850 }));
+    p.push(E({ pts: [[370, ly], [405, ly], [405, R2 + m], [c1, R2 + m]], cls: "g", d: 350 }));
+    p.push(E({ pts: [[c1 + w1, R2 + m], [c2, R2 + m]], cls: "g", d: 550 }));
+    p.push(E({ pts: [[c2 + w2, R2 + m], [c3, R2 + m]], cls: "cmd", d: 700 }));
+    p.push(E({ pts: [[c3 + w3, R2 + m], [px, R2 + m]], cls: "cmd", d: 850 }));
+    p.push(E({ pts: [[1560, R1 + 108], [1560, R2 - 16], [1290, R2 - 16], [1290, R2]], cls: "g", d: 1000, label: "PX4’s estimate", lx: 1300, ly: R2 - 21, anchor: "start" }));
+    // row 3 · survivors and mission
+    p.push(N({ x: c1, y: R3, w: w1, t: "Is it a person?", s: "detection_node · YOLO", cls: "sv", d: 600 }));
+    p.push(N({ x: c2, y: R3, w: w2, t: "Which grid box?", s: "survivor_mapper · depth", cls: "sv", d: 750 }));
+    p.push(N({ x: c3, y: R3, w: w3, t: "Mission manager", s: "search · failsafes", cls: "r3k", d: 900 }));
+    p.push(N({ x: px, y: R3, w: wp, t: "Arm · mode · land", s: "PX4 commander", cls: "px4", d: 1050 }));
+    p.push(E({ pts: [[370, R3 + m], [c1, R3 + m]], cls: "sv", d: 600 }));
+    p.push(E({ pts: [[c1 + w1, R3 + m], [c2, R3 + m]], cls: "sv", d: 750 }));
+    p.push(E({ pts: [[c2 + w2, R3 + m], [c3, R3 + m]], cls: "sv", d: 900 }));
+    p.push(E({ pts: [[c3 + w3, R3 + m], [px, R3 + m]], cls: "cmd", d: 1050 }));
+    p.push(E({ pts: [[1180, R3], [1180, R3 - 26], [935, R3 - 26], [935, R2 + H]], cls: "cmd", d: 1150, label: "next viewpoint", lx: 1058, ly: R3 - 33 }));
+    p.push(T({ x: 1652, y: 690, text: "PX4 SITL · unmodified", cls: "g", d: 1100 }));
+    // ground station over the local link
+    p.push(E({ pts: [[100, 732], [1820, 732]], cls: "o", noHead: true, r: 0, d: 1150 }));
+    p.push(T({ x: 1640, y: 732, text: "local radio link · hardware TBD", d: 1250 }));
+    p.push(D.zone({ x: 100, y: 752, w: 1720, h: 122, label: "Ground station", step: S, d: 1200, ly: 68 }));
+    p.push(N({ x: 340, y: 768, w: 700, t: "RViz ground station", s: "map · camera · survivor grid boxes · health", d: 1300 }));
+    let cx = 1270;
+    const chips = ["START", "RECALL", "ABORT", "CUT MOTORS"].map((t, i) => {
+      const w = t.length * 11.2 + 34, x = cx;
+      cx += w + 12;
+      return `<rect x="${x}" y="791" width="${w}" height="42" rx="11" fill="${i > 1 ? "var(--orange-tint)" : "var(--tint)"}" stroke="${i > 1 ? "var(--orange)" : "var(--green)"}" stroke-width="1.5" style="filter:none"/>
+        <text x="${x + w / 2}" y="818" text-anchor="middle" style="font:700 17px var(--f-mono);letter-spacing:.06em;fill:${i > 1 ? "var(--orange-ink)" : "var(--green-deep)"}">${t}</text>`;
+    }).join("");
+    p.push(N({ x: 1080, y: 768, w: 720, t: "Operator", s: "four buttons", d: 1350, extra: chips }));
+    p.push(E({ pts: [[1170, R3 + H], [1170, 702], [690, 702], [690, 768]], cls: "k", d: 1400, label: "status · map · camera · survivors", lx: 930, ly: 695 }));
+    p.push(E({ pts: [[1400, 768], [1400, R3 + H]], cls: "cmd", d: 1450, label: "commands", lx: 1390, ly: 725, anchor: "end" }));
+    // click 5 · the three rules
+    const rule = (x, y, k, d) => `<g class="rule" data-step="${S + 1}"><g class="rv pop" style="--d:${d}ms"><circle cx="${x}" cy="${y}" r="21"/><text x="${x}" y="${y + 8}" text-anchor="middle">${k}</text></g></g>`;
+    p.push(rule(px + wp - 4, R1 + 4, 1, 0), rule(c3 + w3 - 4, R2 + 4, 2, 200), rule(c3 + w3 - 4, R3 + 4, 3, 400));
+    const rl = ["the only estimator", "the only setpoint sender", "the only one that arms or lands"];
+    p.push(`<g class="rulenote" data-step="${S + 1}">${rl.map((t, i) => {
+      const x = [120, 392, 726][i];
+      return `<g class="rv fade" style="--d:${500 + i * 150}ms"><circle cx="${x + 17}" cy="208" r="17"/><text class="rn" x="${x + 17}" y="214.5" text-anchor="middle">${i + 1}</text><text class="rt" x="${x + 44}" y="216">${t}</text></g>`;
+    }).join("")}</g>`);
+    svg.innerHTML = `<g class="dg">${p.join("")}</g>`;
   }
 
   /* === content slides: scale a long block down to fit its box === */
@@ -250,7 +342,7 @@
     });
   }
 
-  cover(); mission(); baseline(); architecture();
+  cover(); mission(); baseline(); archLoop(); architecture2(); architecture();
   AX.fitBlocks = fitBlocks;
   (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(fitBlocks);
 })(window.AX);

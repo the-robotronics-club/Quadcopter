@@ -23,7 +23,7 @@
       <kbd>7</kbd><kbd>↵</kbd>jump to slide 7<br>
       <kbd>F</kbd>fullscreen &nbsp; <kbd>O</kbd>overview<br>
       <kbd>N</kbd>speaker notes &nbsp; <kbd>Z</kbd>zoom tour on / off<br>
-      <kbd>I</kbd>internal checklist slide on / off<br>
+      <kbd>I</kbd>hidden slides (backup wiring, team checklist) on / off<br>
       <kbd>H</kbd><kbd>?</kbd>this help &nbsp; <kbd>Esc</kbd>close
       <p>Click: right ¾ of the screen = next, left ¼ = back. Swipe on touch screens.
       Deep link: #slide.step (e.g. #6.3). ?static shows every slide complete, without motion.</p>`;
@@ -65,6 +65,7 @@
       c.querySelectorAll(".rv,.draw,.bar-fill,.count,.pk,.hl,[data-step]").forEach((el) => { el.classList.add("in"); el.style.transition = "none"; });
       c.querySelectorAll(".count").forEach((el) => { el.textContent = (+el.dataset.to).toFixed(+(el.dataset.dec || 0)); });
       c.querySelectorAll("[data-only]").forEach((p) => { p.style.transition = "none"; p.classList.toggle("in", +p.dataset.only === s._origMax); });
+      c.querySelectorAll("[data-until]").forEach((p) => { p.style.transition = "none"; p.classList.toggle("in", s._origMax < +p.dataset.until); });
       const bg = document.createElement("div");
       bg.style.cssText = "position:absolute;inset:0;background:var(--paper)";
       inner.append(bg, c);

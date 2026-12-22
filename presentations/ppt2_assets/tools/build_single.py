@@ -64,10 +64,11 @@ def inline_js(src):
 
 
 def drop_sections(html, cls):
-    """Remove every <section ...class="... cls ..."> ... </section> (sections are not nested)."""
+    """Remove every <section ...class="... cls ..."> ... </section> (sections are not nested).
+    Backup slides (class "backup", e.g. the detailed wiring) stay: they are hidden behind I but fit to show."""
     out, pos = [], 0
     for m in re.finditer(r'<section\b[^>]*\bclass="([^"]*)"[^>]*>', html):
-        if m.start() < pos or cls not in m.group(1).split():
+        if m.start() < pos or cls not in m.group(1).split() or 'backup' in m.group(1).split():
             continue
         end = html.index('</section>', m.end()) + len('</section>')
         out.append(html[pos:m.start()])
